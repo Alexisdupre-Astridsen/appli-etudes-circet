@@ -1,4 +1,4 @@
-/* SONDE by Astridsen : annotation des photos et dessin des schémas, signature.
+/* JALON by Astridsen : annotation des photos et dessin des schémas, signature.
    Les annotations sont des objets vectoriels (coordonnées sur une largeur de 1000) :
    elles restent modifiables sur téléphone comme sur ordinateur et s'impriment nettes. */
 (function () {

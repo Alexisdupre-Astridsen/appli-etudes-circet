@@ -1,4 +1,4 @@
-/* SONDE by Astridsen : interface (navigation, vues, actions). */
+/* JALON by Astridsen : interface (navigation, vues, actions). */
 (function () {
   'use strict';
   const S = window.SONDE, U = S.util, M = S.modeles;
@@ -35,7 +35,7 @@
     telecharger: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 18),
     televerser: svg('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>', 18)
   };
-  const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#E8612C"/><path d="M5 12.5h7M20 12.5h7M5 18.5h5M22 18.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M16 5.5v14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="22.5" r="3.6" fill="#fff"/></svg>';
+  const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#E8612C"/><path d="M6 27.5h20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M17.8 4.6l7.6 2.7-7.6 2.7z" fill="#fff"/><rect x="14.4" y="4" width="3.4" height="19.5" rx=".6" fill="#fff"/><rect x="14.4" y="9.6" width="3.4" height="3.6" fill="#0F2340"/><rect x="14.4" y="16.6" width="3.4" height="3.6" fill="#0F2340"/><path d="M14.4 23.4h3.4l-1.7 4.1z" fill="#fff"/></svg>';
 
   /* ---------- Accès aux données ---------- */
   const user = (id) => db.users.find((u) => u.id === id);
@@ -148,8 +148,8 @@
     const onglet = (o, cls) => '<a class="' + cls + '" href="#/' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + I[o[0]] + '<span>' + o[1] + '</span>' +
       (o[0] === 'etudes' && b ? '<em class="pastille" aria-label="' + b + ' à traiter">' + b + '</em>' : '') + '</a>';
     return '<a class="evitement" href="#contenu">Aller au contenu</a>' +
-      '<header class="barre"><a class="marque" href="#/accueil" aria-label="SONDE by Astridsen, accueil">' + LOGO +
-      '<span class="marque-txt"><span class="marque-nom">SONDE</span><span class="marque-by">by Astridsen<span class="mob"> pour CIRCET</span></span></span></a>' +
+      '<header class="barre"><a class="marque" href="#/accueil" aria-label="JALON by Astridsen, accueil">' + LOGO +
+      '<span class="marque-txt"><span class="marque-nom">JALON</span><span class="marque-by">by Astridsen<span class="mob"> pour CIRCET</span></span></span></a>' +
       '<span class="client" title="Outil d’études terrain pour CIRCET">pour <b>CIRCET</b></span>' +
       '<nav class="onglets" aria-label="Navigation principale">' + ONGLETS.map((o) => onglet(o, 'onglet')).join('') + '</nav>' +
       '<a class="moi" href="#/profil" aria-label="Mon profil : ' + esc(me.prenom + ' ' + me.nom) + '">' + avatar(me) + '<span class="moi-txt"><b>' + esc(me.prenom + ' ' + me.nom) + '</b><small>' + esc(me.fonction) + '</small></span></a></header>' +
@@ -171,7 +171,7 @@
   function vConnexion() {
     const groupe = (role, titre) => '<h2 class="sous-titre">' + titre + '</h2><div class="profils">' + db.users.filter((u) => u.role === role).map((u) =>
       '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u, 'grand') + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + ', ' + esc(u.secteur) + '</small></span>' + I.suite + '</button>').join('') + '</div>';
-    return '<div class="connexion"><div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">SONDE</p><p class="marque-by">by Astridsen</p></div></div>' +
+    return '<div class="connexion"><div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">JALON</p><p class="marque-by">by Astridsen</p></div></div>' +
       '<h1>Études terrain CIRCET</h1><p class="sous">Agenda des visites, saisie sur site, édition et suivi des études. Choisissez votre profil pour commencer.</p>' +
       groupe('tech', 'Techniciens d’études') + groupe('charge', 'Chargés d’affaires') + groupe('resp', 'Encadrement') +
       '<p class="note">Version de démonstration : les affaires sont fictives et les données restent sur cet appareil.</p></div>';
@@ -195,7 +195,7 @@
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
         return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
-      '<p class="note">SONDE by Astridsen, version 2.1. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<p class="note">JALON by Astridsen, version 2.3. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
 
@@ -828,7 +828,7 @@
     const suite = versionsDe(a.id).filter((x) => x.editeeLe >= v.debut)[0];
     const photos = m.nbPhotos ? m.nbPhotos(a.data) : U.sum(Object.keys(a.data.photos), (k) => a.data.photos[k].length) + U.sum(Object.keys(a.data.demoPhotos), (k) => a.data.demoPhotos[k]);
     const doc = '<article class="papier">' +
-      '<header class="doc-tete"><div class="doc-marques"><span class="doc-circet">CIRCET</span><span class="doc-by">Rapport établi avec SONDE by Astridsen</span></div>' +
+      '<header class="doc-tete"><div class="doc-marques"><span class="doc-circet">CIRCET</span><span class="doc-by">Rapport établi avec JALON by Astridsen</span></div>' +
       '<div class="doc-titre"><div><p class="doc-type">Compte rendu de visite, ' + esc(m.nom.toLowerCase()) + '</p><h2>' + esc(a.residence) + '</h2><p class="doc-adr">' + esc(a.adresse) + ', ' + esc(a.ville) + '</p></div></div>' +
       '<dl class="doc-meta"><div><dt>Affaire</dt><dd>' + esc(a.ref) + '</dd></div><div><dt>Réalisée par</dt><dd>' + esc(nomU(v.realiseeParId)) + '</dd></div><div><dt>Date</dt><dd>' + U.frDate(v.date) + '</dd></div><div><dt>Horaires</dt><dd>' + U.hm(v.debut).replace(':', 'h') + ' à ' + U.hm(v.fin).replace(':', 'h') + '</dd></div></dl></header>' +
       '<section><div class="h"><b>1</b><span>Déroulé</span></div><table class="t"><tr><td>Planifiée par</td><td class="v">' + esc(nomU(v.planifieParId)) + ', le ' + U.frStamp(v.planifieLe) + '</td></tr>' +
@@ -1143,12 +1143,12 @@
   }
   async function partager(a) {
     journal(a.id, 'Étude partagée'); persist(); S.store.flush();
-    const nom = 'SONDE-' + a.ref.replace(/[^A-Za-z0-9-]+/g, '_') + '.json';
+    const nom = 'JALON-' + a.ref.replace(/[^A-Za-z0-9-]+/g, '_') + '.json';
     const json = JSON.stringify(paquetAffaire(a));
     try {
       const f = new File([json], nom, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        await navigator.share({ files: [f], title: 'Étude ' + a.ref, text: 'Étude ' + a.ref + ', ' + a.residence + ' : à ouvrir dans SONDE (Affaires, Importer une étude).' });
+        await navigator.share({ files: [f], title: 'Étude ' + a.ref, text: 'Étude ' + a.ref + ', ' + a.residence + ' : à ouvrir dans JALON (Affaires, Importer une étude).' });
         toast('Étude partagée.'); return;
       }
     } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -1198,7 +1198,7 @@
   function render() {
     const r = route();
     document.body.classList.toggle('desk', mqDesk.matches);
-    if (!me) { app.innerHTML = vConnexion(); document.title = 'SONDE by Astridsen'; return; }
+    if (!me) { app.innerHTML = vConnexion(); document.title = 'JALON by Astridsen'; return; }
     if (r.name !== 'saisie') saisieCtx = null;
     let html;
     try { html = (VUES[r.name] || vAccueil)(r); }
@@ -1206,7 +1206,7 @@
     app.innerHTML = shell(r, html);
     if (S.annot) S.annot.ajuster(app);
     const pon = app.querySelector('.sec-puces .on'); if (pon) { const nv = pon.parentNode; nv.scrollLeft = pon.getBoundingClientRect().left - nv.getBoundingClientRect().left + nv.scrollLeft - 16; }
-    document.title = (TITRES[r.name] || 'Accueil') + ' · SONDE by Astridsen';
+    document.title = (TITRES[r.name] || 'Accueil') + ' · JALON by Astridsen';
   }
   function renderKeep() {
     setTimeout(() => {
@@ -1333,7 +1333,7 @@
           const obj = JSON.parse(rd.result);
           if (obj && obj.type === 'sonde-affaire') { importerAffaire(obj); return; }
           db = S.store.importer(obj); me = user(me.id) || db.users[0]; render(); toast('Sauvegarde importée.');
-        } catch (err) { toast(err.message && err.message.indexOf('JSON') < 0 ? err.message : 'Ce fichier n’est pas une étude ou une sauvegarde SONDE.', 'ko'); }
+        } catch (err) { toast(err.message && err.message.indexOf('JSON') < 0 ? err.message : 'Ce fichier n’est pas une étude ou une sauvegarde JALON.', 'ko'); }
         t.value = '';
       };
       rd.readAsText(t.files[0]);
@@ -1383,7 +1383,7 @@
   /* Démarrage */
   const uid0 = S.store.getUser();
   me = uid0 ? user(uid0) : null;
-  app.innerHTML = '<p class="chargement">Chargement de SONDE…</p>';
+  app.innerHTML = '<p class="chargement">Chargement de JALON…</p>';
   S.store.pret(db).then(render, render);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -1,4 +1,4 @@
-/* SONDE by Astridsen : données, persistance et jeu de démonstration.
+/* JALON by Astridsen : données, persistance et jeu de démonstration.
    Tout est enregistré dans le navigateur (localStorage) de l'appareil. */
 (function () {
   'use strict';
@@ -469,7 +469,7 @@
       : colData({ client: o.client || '', niveaux: o.niveaux || 0, logements: o.logements || 0, complet: false });
   }
   function importer(obj) {
-    if (!obj || (obj.version !== 2 && obj.version !== 3) || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde SONDE.');
+    if (!obj || (obj.version !== 2 && obj.version !== 3) || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde JALON.');
     ['visites', 'versions', 'journal'].forEach((k) => { if (!Array.isArray(obj[k])) obj[k] = []; });
     obj.photos = obj.photos || {};
     write(obj);

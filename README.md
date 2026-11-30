@@ -1,4 +1,4 @@
-# SONDE by Astridsen
+# JALON by Astridsen
 
 Outil d'études terrain conçu par Astridsen pour les équipes CIRCET : agenda des visites, saisie sur site, édition des études, validation, envoi à Enedis et pilotage.
 

@@ -1,4 +1,4 @@
-/* SONDE by Astridsen : modèles d'étude (calculs, contrôles, sections de saisie, document).
+/* JALON by Astridsen : modèles d'étude (calculs, contrôles, sections de saisie, document).
    Les règles de calcul sont paramétrées ici ; les sections proposées sont à valider par le référent. */
 (function () {
   'use strict';
@@ -35,7 +35,7 @@
   function docTete(ctx, meta, titre) {
     const a = ctx.a;
     return '<header class="doc-tete">' +
-      '<div class="doc-marques"><span class="doc-circet">CIRCET</span><span class="doc-by">Étude réalisée avec SONDE by Astridsen</span></div>' +
+      '<div class="doc-marques"><span class="doc-circet">CIRCET</span><span class="doc-by">Étude réalisée avec JALON by Astridsen</span></div>' +
       '<div class="doc-titre"><div><p class="doc-type">' + titre + '</p><h2>' + esc(a.residence) + '</h2><p class="doc-adr">' + esc(a.adresse) + ', ' + esc(a.ville) + '</p></div>' +
       '<div class="doc-indice"><b>' + esc(meta.indice) + '</b><span>' + esc(meta.etat) + '</span></div></div>' +
       '<dl class="doc-meta"><div><dt>Affaire</dt><dd>' + esc(a.ref) + '</dd></div><div><dt>Rédigée par</dt><dd>' + esc(meta.redacteur) + '</dd></div>' +
@@ -213,7 +213,7 @@
             H.calc(fr(s.a, 1) + ' A sur ce tronçon', s.section || 'au-delà de 200 A', !s.section) + '</div>';
         });
         h += '<div class="tr"><button class="lien" data-act="addR">Ajouter un REMBT</button></div></section>' +
-          '<p class="small">Sections proposées selon la règle de calcul paramétrée dans SONDE, à valider par le référent.</p>';
+          '<p class="small">Sections proposées selon la règle de calcul paramétrée dans JALON, à valider par le référent.</p>';
         return h;
       },
       contraintes(ctx, K, H) {
