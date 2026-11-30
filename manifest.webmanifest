@@ -3,7 +3,7 @@
   "short_name": "SONDE",
   "description": "Agenda des visites, saisie sur site, édition et suivi des études pour CIRCET.",
   "lang": "fr",
-  "start_url": "./#/agenda",
+  "start_url": "./#/accueil",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F2F4F7",

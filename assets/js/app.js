@@ -14,6 +14,8 @@
   /* ---------- Icônes ---------- */
   const svg = (p, s) => '<svg class="ic" width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const I = {
+    accueil: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+    itineraire: svg('<path d="M3 11l18-8-8 18-2-8z"/>', 18),
     agenda: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     affaires: svg('<path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3"/><path d="M3 12h18"/>'),
     etudes: svg('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/>'),
@@ -102,7 +104,7 @@
   function fil(a, grand) {
     const e = etat(a), E = ETATS[e], n = E.pas;
     if (!grand) {
-      return '<span class="fil-mini' + (E.ton === 'ko' ? ' alerte' : '') + '" role="img" aria-label="Avancement : ' + n + ' étape' + (n > 1 ? 's' : '') + ' sur 5">' +
+      return '<span class="fil-mini' + (E.ton === 'ko' ? ' fil-ko' : '') + '" role="img" aria-label="Avancement : ' + n + ' étape' + (n > 1 ? 's' : '') + ' sur 5">' +
         ETAPES.map((x, i) => '<i class="' + (i < n ? 'fait' : i === n ? 'cours' : '') + '"></i>').join('') + '</span>';
     }
     const vs = visitesDe(a.id), vr = vs.filter((v) => v.statut === 'realisee').slice(-1)[0], vp = vs.filter((v) => v.statut !== 'realisee').slice(-1)[0];
@@ -114,7 +116,7 @@
       last && last.valideeLe ? U.frDate(U.dayOf(last.valideeLe), 'court') + ', ' + nomU(last.valideeParId) : last && last.statut === 'a_reprendre' ? 'Reprise demandée' : '—',
       last && last.envoyeeLe ? U.frDate(U.dayOf(last.envoyeeLe), 'court') : '—'
     ];
-    return '<ol class="fil' + (E.ton === 'ko' ? ' alerte' : '') + '">' + ETAPES.map((x, i) =>
+    return '<ol class="fil' + (E.ton === 'ko' ? ' fil-ko' : '') + '">' + ETAPES.map((x, i) =>
       '<li class="' + (i < n ? 'fait' : i === n ? 'cours' : '') + '"><span class="noeud-fil">' + (i < n ? I.check : '') + '</span><b>' + x + '</b><small>' + esc(detail[i]) + '</small></li>').join('') + '</ol>';
   }
 
@@ -123,7 +125,7 @@
     const h = location.hash.replace(/^#\/?/, '');
     const parts = h.split('?');
     const p = parts[0].split('/').filter(Boolean).map(decodeURIComponent);
-    return { name: p[0] || 'agenda', args: p.slice(1), q: new URLSearchParams(parts[1] || '') };
+    return { name: p[0] || 'accueil', args: p.slice(1), q: new URLSearchParams(parts[1] || '') };
   }
   function lien(name, args, q) {
     let h = '#/' + name + (args && args.length ? '/' + args.map(encodeURIComponent).join('/') : '');
@@ -132,8 +134,8 @@
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; }
 
-  const ONGLETS = [['agenda', 'Agenda'], ['affaires', 'Affaires'], ['etudes', 'Études'], ['pilotage', 'Pilotage']];
-  const RUBRIQUE = { agenda: 'agenda', affaires: 'affaires', affaire: 'affaires', saisie: 'affaires', etudes: 'etudes', doc: 'etudes', rapport: 'etudes', pilotage: 'pilotage', profil: '' };
+  const ONGLETS = [['accueil', 'Accueil'], ['agenda', 'Agenda'], ['affaires', 'Affaires'], ['etudes', 'Études'], ['pilotage', 'Pilotage']];
+  const RUBRIQUE = { accueil: 'accueil', agenda: 'agenda', affaires: 'affaires', affaire: 'affaires', saisie: 'affaires', etudes: 'etudes', doc: 'etudes', rapport: 'etudes', pilotage: 'pilotage', profil: '' };
 
   function badgeEtudes() {
     if (can('valider')) return db.versions.filter((v) => v.statut === 'editee').length;
@@ -141,13 +143,13 @@
   }
 
   function shell(r, contenu) {
-    const cur = RUBRIQUE[r.name] != null ? RUBRIQUE[r.name] : 'agenda';
+    const cur = RUBRIQUE[r.name] != null ? RUBRIQUE[r.name] : 'accueil';
     const b = badgeEtudes();
     const onglet = (o, cls) => '<a class="' + cls + '" href="#/' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + I[o[0]] + '<span>' + o[1] + '</span>' +
       (o[0] === 'etudes' && b ? '<em class="pastille" aria-label="' + b + ' à traiter">' + b + '</em>' : '') + '</a>';
     return '<a class="evitement" href="#contenu">Aller au contenu</a>' +
-      '<header class="barre"><a class="marque" href="#/agenda" aria-label="SONDE by Astridsen, accueil">' + LOGO +
-      '<span class="marque-nom">SONDE</span><span class="marque-by">by Astridsen</span></a>' +
+      '<header class="barre"><a class="marque" href="#/accueil" aria-label="SONDE by Astridsen, accueil">' + LOGO +
+      '<span class="marque-txt"><span class="marque-nom">SONDE</span><span class="marque-by">by Astridsen<span class="mob"> pour CIRCET</span></span></span></a>' +
       '<span class="client" title="Outil d’études terrain pour CIRCET">pour <b>CIRCET</b></span>' +
       '<nav class="onglets" aria-label="Navigation principale">' + ONGLETS.map((o) => onglet(o, 'onglet')).join('') + '</nav>' +
       '<a class="moi" href="#/profil" aria-label="Mon profil : ' + esc(me.prenom + ' ' + me.nom) + '">' + avatar(me) + '<span class="moi-txt"><b>' + esc(me.prenom + ' ' + me.nom) + '</b><small>' + esc(me.fonction) + '</small></span></a></header>' +
@@ -196,10 +198,92 @@
       '<p class="note">SONDE by Astridsen, version 2.1. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
+
+  /* ---------- Blocs partagés : répartition, points d'attention ---------- */
+  function repartition(affs, t) {
+    const groupes = [['aplanifier', 'À planifier', 'var(--neutre-fort)'], ['visite', 'Visites', 'var(--bleu)'], ['etude', 'À éditer', 'var(--att)'], ['validation', 'En validation', 'var(--signal)'], ['envoyee', 'Envoyées', 'var(--ok)']];
+    const cnt = groupes.map((gp) => { const f = FILTRES.find((x) => x[0] === gp[0]); return affs.filter((a) => f[2].indexOf(etat(a)) >= 0).length; });
+    const tot = Math.max(1, U.sum(cnt));
+    return '<div class="repart"><div class="repart-barre">' + groupes.map((gp, i) => cnt[i] ? '<i style="width:' + (cnt[i] / tot * 100) + '%;background:' + gp[2] + '" title="' + gp[1] + ' : ' + cnt[i] + '"></i>' : '').join('') + '</div>' +
+      '<div class="legende">' + groupes.map((gp, i) => '<a href="' + lien('affaires', [], { s: gp[0], t: !t || t === 'tous' ? '' : t }) + '"><i style="background:' + gp[2] + '"></i>' + gp[1] + ' <b>' + cnt[i] + '</b></a>').join('') + '</div></div>';
+  }
+  function pointsAttention(affs, global) {
+    const T = U.today(), ids = new Set(affs.map((a) => a.id)), pts = [];
+    db.visites.filter((v) => ids.has(v.affaireId) && (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T).forEach((v) => pts.push(['ko', 'Visite du ' + U.frDate(v.date, 'court') + ' non clôturée', aff(v.affaireId).residence + ', ' + nomU(v.techId), lien('affaire', [v.affaireId])]));
+    db.versions.filter((v) => ids.has(v.affaireId) && v.statut === 'editee').forEach((v) => { const j = U.diffDays(U.dayOf(v.editeeLe), T); pts.push([j >= 1 ? 'att' : 'info', 'Étude ' + ind(v.indice) + ' à valider' + (j >= 1 ? ' depuis ' + U.plural(j, 'jour') : ''), aff(v.affaireId).residence + ', éditée par ' + nomU(v.editeeParId), lien('doc', [v.id])]); });
+    affs.filter((a) => etat(a) === 'areprendre').forEach((a) => pts.push(['ko', 'Étude à reprendre', a.residence + ', ' + nomU(a.techId), lien('affaire', [a.id])]));
+    if (!global) affs.filter((a) => etat(a) === 'aediter').forEach((a) => pts.push(['att', 'Étude à éditer', a.residence + ', visite faite', lien('saisie', [a.id])]));
+    affs.filter((a) => a.ag && a.ag >= T && U.diffDays(T, a.ag) <= 30 && etat(a) !== 'envoyee').forEach((a) => pts.push(['att', 'Assemblée générale dans ' + U.plural(U.diffDays(T, a.ag), 'jour'), a.residence + ', étude pas encore envoyée', lien('affaire', [a.id])]));
+    if (global) { const ap = affs.filter((a) => etat(a) === 'aplanifier').length; if (ap) pts.push(['info', U.plural(ap, 'affaire') + ' à planifier', 'Aucune visite programmée', lien('affaires', [], { s: 'aplanifier' })]); }
+    const ordre = { ko: 0, att: 1, info: 2 };
+    return pts.sort((x, y) => ordre[x[0]] - ordre[y[0]]);
+  }
+  function listeAlertes(pts) {
+    return pts.length ? '<ul class="alertes">' + pts.map((p) => '<li><a href="' + p[3] + '" class="alerte a-' + p[0] + '"><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small>' + I.suite + '</a></li>').join('') + '</ul>' : '<p class="small pad">Rien à signaler.</p>';
+  }
+  const itineraire = (a) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.adresse + ', ' + a.ville);
+
+  /* =====================================================================
+     ACCUEIL : ce que j'ai à faire maintenant
+     ===================================================================== */
+  function vAccueil() {
+    const T = U.today(), now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const global = can('piloter');
+    const mesVis = db.visites.filter((v) => v.statut !== 'annulee' && (global || v.techId === me.id));
+    const auj = mesVis.filter((v) => v.date === T).sort(ordreVis);
+    const affs = db.affaires.filter((a) => global || a.techId === me.id);
+    const enCours = mesVis.find((v) => v.statut === 'encours' && v.date === T);
+    const prochaine = enCours || mesVis.filter((v) => v.statut === 'planifiee' && (v.date > T || (v.date === T && finHeure(v) >= hm))).sort(ordreVis)[0];
+    const jour = U.frDate(T, 'jour');
+    let hero = '';
+    if (prochaine) {
+      const a = aff(prochaine.affaireId), u = user(prochaine.techId);
+      const quand = prochaine.statut === 'encours' ? 'Visite en cours depuis ' + U.hm(prochaine.debut).replace(':', 'h') : (prochaine.date === T ? 'Prochaine visite aujourd’hui à ' : 'Prochaine visite le ' + U.frDate(prochaine.date, 'jour') + ' à ') + (prochaine.statut === 'encours' ? '' : hh(prochaine.heure));
+      hero = '<section class="hero-vis"><p class="hero-quand">' + (prochaine.statut === 'encours' ? '<span class="pulse" aria-hidden="true"></span>' : '') + esc(quand) + '</p>' +
+        '<h2>' + esc(a.residence) + '</h2><p class="hero-adr">' + esc(a.adresse) + ', ' + esc(a.ville) + '</p>' +
+        '<p class="hero-meta"><span>' + esc(modele(a).nom) + '</span><span>' + esc(a.ref) + '</span>' + (global && u ? '<span>' + esc(u.prenom + ' ' + u.nom) + '</span>' : '') + '</p>' +
+        '<div class="hero-act">' + (canSaisir(a) ? btnLien(prochaine.statut === 'encours' ? 'Reprendre la saisie' : 'Ouvrir la saisie', lien('saisie', [a.id]), 'primaire') : btnLien('Voir l’affaire', lien('affaire', [a.id]), 'primaire')) +
+        '<a class="btn hero-sec" href="' + itineraire(a) + '" target="_blank" rel="noopener">' + I.itineraire + '<span>Itinéraire</span></a></div></section>';
+    }
+    const kpi = (val, lib, href, ton) => '<a class="kpi' + (ton ? ' ' + ton : '') + '" href="' + href + '"><b>' + val + '</b><span>' + lib + '</span></a>';
+    const n = (f) => affs.filter((a) => f.indexOf(etat(a)) >= 0).length;
+    const lundi = U.monday(T);
+    const envSem = db.versions.filter((v) => v.envoyeeLe && U.dayOf(v.envoyeeLe) >= lundi && (global || (aff(v.affaireId) || {}).techId === me.id)).length;
+    const kpis = '<div class="kpis kpis-2">' + (global
+      ? kpi(db.versions.filter((v) => v.statut === 'editee').length, 'études à valider', lien('etudes', [], { s: 'editee' }), 'att') +
+        kpi(db.visites.filter((v) => (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T).length, 'visites à clôturer', lien('agenda', [], { m: 'jour' }), 'ko') +
+        kpi(n(['aplanifier']), 'affaires à planifier', lien('affaires', [], { s: 'aplanifier' })) +
+        kpi(envSem, 'études envoyées cette semaine', lien('etudes', [], { s: 'envoyee' }), 'bon')
+      : kpi(auj.length, 'visites aujourd’hui', lien('agenda', [], { m: 'jour', d: T })) +
+        kpi(n(['aediter']), 'études à éditer', lien('affaires', [], { s: 'etude' }), 'att') +
+        kpi(n(['areprendre']), 'études à reprendre', lien('affaires', [], { s: 'etude' }), n(['areprendre']) ? 'ko' : '') +
+        kpi(envSem, 'études envoyées cette semaine', lien('etudes', [], { s: 'envoyee', t: me.id }), 'bon')) + '</div>';
+    const pts = pointsAttention(affs, global);
+    return '<div class="page accueil">' +
+      '<div class="page-tete"><div class="page-titre"><div><h1>' + (now.getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' ' + esc(me.prenom) + '</h1><p class="sous">' + esc(jour.charAt(0).toUpperCase() + jour.slice(1)) + '</p></div>' +
+      (can('planifier') ? '<div class="actions">' + btn('Planifier une visite', 'data-act="planifier"', 'primaire', I.plus) + '</div>' : '') + '</div></div>' +
+      hero + kpis +
+      '<div class="grille-2"><div class="pile">' +
+      '<section class="panneau"><h2 class="panneau-titre">À faire maintenant <span class="compte' + (pts.some((p) => p[0] === 'ko') ? ' ko' : '') + '">' + pts.length + '</span></h2>' + listeAlertes(pts.slice(0, 6)) +
+      (pts.length > 6 ? '<a class="voir-tout" href="' + lien('pilotage') + '">Voir les ' + pts.length + ' points</a>' : '') + '</section></div>' +
+      '<div class="pile"><section class="panneau"><h2 class="panneau-titre">' + (global ? 'Visites de l’équipe aujourd’hui' : 'Mes visites aujourd’hui') + ' <span class="compte">' + auj.length + '</span></h2>' +
+      (auj.length ? '<div class="liste-jour">' + auj.map((v) => rangVisite(v, global)).join('') + '</div>' : '<p class="small pad">Aucune visite aujourd’hui.</p>') +
+      '<a class="voir-tout" href="' + lien('agenda') + '">Ouvrir l’agenda</a></section>' +
+      '<section class="panneau"><h2 class="panneau-titre">Météo des affaires</h2>' + repartition(affs, global ? '' : me.id) + '</section></div></div></div>';
+  }
+  /* Rangée compacte façon planning : bloc horaire à gauche */
+  function rangVisite(v, avecTech) {
+    const a = aff(v.affaireId), u = user(v.techId), st = visEtat(v);
+    const cible = canSaisir(a) && v.statut !== 'realisee' ? lien('saisie', [a.id]) : lien('affaire', [a.id]);
+    return '<a class="rang-vis s-' + st[1] + '" href="' + cible + '" style="--c:' + (u ? u.couleur : '#888') + '"><span class="bloc-h"><b>' + hh(v.heure) + '</b><small>' + hh(finHeure(v)) + '</small></span>' +
+      '<span class="rang-vis-t"><b>' + esc(a.residence) + '</b><small>' + esc(a.ville.replace(/^\d+\s/, '')) + ', ' + esc(modele(a).court) + (avecTech && u ? ', ' + esc(u.prenom) : '') + '</small></span>' + tag(st[0], st[1]) + '</a>';
+  }
+
   /* =====================================================================
      AGENDA
      ===================================================================== */
   function vAgenda(r) {
+    if (!mqDesk.matches) return vAgendaMobile(r);
     const q = r.q;
     const d = q.get('d') || U.today();
     const t = q.get('t') || (estTech() ? me.id : 'tous');
@@ -260,6 +344,71 @@
     return '<div class="page">' + tete('Agenda', sous, actions) + outils + corps + bas + '</div>';
   }
 
+
+  /* Agenda sur téléphone : bandeau de la semaine, filtres en une ligne, liste du jour */
+  function vAgendaMobile(r) {
+    const q = r.q, T = U.today();
+    const d = q.get('d') || T;
+    const t = q.get('t') || (estTech() ? me.id : 'tous');
+    const m = q.get('m') === 'semaine' ? 'semaine' : 'jour';
+    const nav = (o) => lien('agenda', [], Object.assign({ d: d, t: t, m: m }, o));
+    const filtre = (v) => v.statut !== 'annulee' && (t === 'tous' || v.techId === t);
+    const lundi = U.monday(d);
+    const jours = [0, 1, 2, 3, 4, 5, 6].map((i) => U.addDays(lundi, i)).filter((j, i) => i < 5 || db.visites.some((v) => v.date === j && filtre(v)));
+    const strip = '<div class="sem-bande"><a class="sem-fl" href="' + nav({ d: U.addDays(lundi, -7) }) + '" aria-label="Semaine précédente">' + I.retour + '</a>' +
+      jours.map((j) => { const n = db.visites.filter((v) => v.date === j && filtre(v)).length, D = U.parse(j);
+        return '<a class="sem-j' + (j === d && m === 'jour' ? ' on' : '') + (j === T ? ' auj' : '') + '" href="' + nav({ d: j, m: 'jour' }) + '"' + (j === d && m === 'jour' ? ' aria-current="date"' : '') + ' aria-label="' + U.frDate(j, 'jour') + ', ' + U.plural(n, 'visite') + '"><small>' + D.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') + '</small><b>' + D.getDate() + '</b><i>' + (n ? '<em></em>'.repeat(Math.min(n, 3)) : '') + '</i></a>'; }).join('') +
+      '<a class="sem-fl" href="' + nav({ d: U.addDays(lundi, 7) }) + '" aria-label="Semaine suivante">' + I.suite + '</a></div>';
+    const chips = '<div class="puces defile" role="group" aria-label="Technicien">' +
+      (estTech() ? [[me.id, 'Mes visites'], ['tous', 'Toute l’équipe']] : [['tous', 'Toute l’équipe']].concat(techs().map((u) => [u.id, u.prenom]))).map((c) =>
+        '<a class="puce" href="' + nav({ t: c[0] }) + '"' + (t === c[0] ? ' aria-current="true"' : '') + '>' + esc(c[1]) + '</a>').join('') + '</div>';
+    const seg = '<div class="seg petit" role="group" aria-label="Affichage"><a href="' + nav({ m: 'jour' }) + '"' + (m === 'jour' ? ' aria-current="true"' : '') + '>Jour</a><a href="' + nav({ m: 'semaine' }) + '"' + (m === 'semaine' ? ' aria-current="true"' : '') + '>Semaine</a></div>';
+    const libJour = (j) => j === T ? 'Aujourd’hui' : j === U.addDays(T, 1) ? 'Demain' : j === U.addDays(T, -1) ? 'Hier' : U.frDate(j, 'jour').replace(/^./, (c) => c.toUpperCase());
+    let corps = '';
+    if (m === 'jour') {
+      const vs = db.visites.filter((v) => v.date === d && filtre(v)).sort(ordreVis);
+      corps = '<div class="ligne"><h2 class="sous-titre">' + libJour(d) + '</h2><span class="small">' + U.plural(vs.length, 'visite') + '</span></div>' +
+        (vs.length ? '<div class="liste-creneaux">' + vs.map((v) => creneau(v, false)).join('') + '</div>' : '<div class="vide"><p>Aucune visite ce jour-là.</p></div>');
+    } else {
+      jours.forEach((j) => {
+        const vs = db.visites.filter((v) => v.date === j && filtre(v)).sort(ordreVis);
+        if (!vs.length) return;
+        corps += '<h2 class="sous-titre jour-titre' + (j === T ? ' auj' : '') + '">' + libJour(j) + ' <span class="compte">' + vs.length + '</span></h2><div class="liste-creneaux">' + vs.map((v) => creneau(v, false)).join('') + '</div>';
+      });
+      if (!corps) corps = '<div class="vide"><p>Aucune visite cette semaine.</p></div>';
+    }
+    let bas = '';
+    const retards = db.visites.filter((v) => (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T && (t === 'tous' || v.techId === t));
+    if (retards.length) bas += '<h2 class="sous-titre">Visites à clôturer <span class="compte ko">' + retards.length + '</span></h2><div class="liste">' + retards.map((v) => creneau(v, false, true)).join('') + '</div>';
+    if (can('planifier')) {
+      const ap = db.affaires.filter((a) => etat(a) === 'aplanifier');
+      if (ap.length) bas += '<h2 class="sous-titre">Affaires à planifier <span class="compte">' + ap.length + '</span></h2><div class="liste">' + ap.map((a) =>
+        '<div class="rang"><div class="rang-txt"><b>' + esc(a.residence) + '</b><small>' + esc(a.ref) + ', ' + esc(a.ville) + '</small></div>' + btn('Planifier', 'data-act="planifier" data-affaire="' + a.id + '"', 'secondaire petit') + '</div>').join('') + '</div>';
+    }
+    const fab = can('planifier') ? '<button type="button" class="fab" data-act="planifier" data-date="' + (d < T ? T : d) + '"' + (t !== 'tous' ? ' data-tech="' + t + '"' : '') + '>' + I.plus + '<span>Planifier</span></button>' : '';
+    return '<div class="page agenda-m"><div class="page-tete"><div class="page-titre"><div><h1>Agenda</h1><p class="sous">' + (m === 'jour' ? U.frDate(d, 'long').replace(/^./, (c) => c.toUpperCase()) : 'Semaine du ' + U.frDate(lundi, 'court') + ' au ' + U.frDate(U.addDays(lundi, 6), 'court')) + '</p></div>' + seg + '</div></div>' +
+      strip + chips + corps + bas + fab + '</div>';
+  }
+
+  /* Cartes pour téléphone */
+  function carteAffaire(a) {
+    const u = user(a.techId), p = prochaine(a), e = ETATS[etat(a)];
+    return '<a class="carte" href="' + lien('affaire', [a.id]) + '"><div class="carte-h"><div class="carte-t"><small>' + esc(a.ref) + ', ' + esc(modele(a).court) + '</small><b>' + esc(a.residence) + '</b><small>' + esc(a.ville) + '</small></div>' + tag(e.lib, e.ton) + '</div>' +
+      fil(a) + '<div class="carte-b"><span>' + esc(p.txt) + '</span>' + (u ? '<span class="carte-u">' + avatar(u, 'mini') + esc(u.prenom) + '</span>' : '<span>Non affectée</span>') + '</div></a>';
+  }
+  function carteEtude(v) {
+    const a = aff(v.affaireId), st = VSTAT[v.statut];
+    const suite = v.envoyeeLe ? 'Envoyée le ' + U.frDate(U.dayOf(v.envoyeeLe), 'court') + ' par ' + nomU(v.envoyeeParId) : v.valideeLe ? 'Validée par ' + nomU(v.valideeParId) : 'Éditée le ' + U.frStamp(v.editeeLe);
+    return '<a class="carte" href="' + lien('doc', [v.id]) + '"><div class="carte-h"><div class="carte-t"><small>' + esc(a.ref) + ', ' + esc(modele(a).nom) + '</small><b>' + esc(a.residence) + '</b></div><span class="carte-ind">' + ind(v.indice) + '</span></div>' +
+      '<div class="carte-b"><span class="carte-u">' + avatar(user(v.editeeParId), 'mini') + esc(suite) + '</span>' + tag(st[0], st[1]) + '</div></a>';
+  }
+  function carteRapport(v) {
+    const a = aff(v.affaireId), last = derniere(a.id);
+    return '<a class="carte" href="' + lien('rapport', [v.id]) + '"><div class="carte-h"><div class="carte-t"><small>Compte rendu, ' + U.frDate(v.date, 'jour') + '</small><b>' + esc(a.residence) + '</b><small>' + U.hm(v.debut).replace(':', 'h') + ' à ' + U.hm(v.fin).replace(':', 'h') + (v.cr && v.cr.reserves ? ', avec réserves' : '') + '</small></div>' +
+      (last ? tag(ind(last.indice) + ' ' + VSTAT[last.statut][0].toLowerCase(), VSTAT[last.statut][1]) : tag('À éditer', 'att')) + '</div>' +
+      '<div class="carte-b"><span class="carte-u">' + avatar(user(v.realiseeParId), 'mini') + esc(nomU(v.realiseeParId)) + '</span></div></a>';
+  }
+
   function creneau(v, compact, avecDate) {
     const a = aff(v.affaireId), u = user(v.techId), st = visEtat(v);
     const cible = canSaisir(a) && v.statut !== 'realisee' ? lien('saisie', [a.id]) : lien('affaire', [a.id]);
@@ -317,6 +466,7 @@
 
   function lignesAffaires(list) {
     if (!list.length) return '<div class="vide"><p>Aucune affaire ne correspond à ces filtres.</p></div>';
+    if (!mqDesk.matches) return '<p class="small compte-liste">' + U.plural(list.length, 'affaire') + '</p><div class="cartes">' + list.map(carteAffaire).join('') + '</div>';
     return '<table class="tableau affaires"><thead><tr><th>Affaire</th><th>Type</th><th>Technicien</th><th>Prochaine échéance</th><th>Avancement</th><th>Statut</th></tr></thead><tbody>' +
       list.map((a) => {
         const u = user(a.techId), p = prochaine(a);
@@ -334,15 +484,16 @@
     const list = affairesFiltrees(q);
     const base = db.affaires.filter((a) => (!y || a.type === y) && (!t || t === 'tous' || a.techId === t));
     const compte = (f) => (f[2] ? base.filter((a) => f[2].indexOf(etat(a)) >= 0).length : base.length);
-    const actions = '<label class="btn secondaire">' + I.telecharger + '<span>Importer une étude</span><input type="file" accept="application/json,.json" data-act="importer" hidden></label>' +
-      (can('creer') ? btn('Nouvelle affaire', 'data-act="nouvelleAffaire"', 'primaire', I.plus) : '');
+    const importer = '<label class="btn ' + (mqDesk.matches ? 'secondaire' : 'discret petit') + '">' + I.telecharger + '<span>Importer une étude</span><input type="file" accept="application/json,.json" data-act="importer" hidden></label>';
+    const actions = mqDesk.matches ? importer + (can('creer') ? btn('Nouvelle affaire', 'data-act="nouvelleAffaire"', 'primaire', I.plus) : '') : '';
+    const mob = mqDesk.matches ? '' : '<div class="ligne">' + importer + '</div>' + (can('creer') ? '<button type="button" class="fab" data-act="nouvelleAffaire">' + I.plus + '<span>Nouvelle affaire</span></button>' : '');
     return '<div class="page">' + tete('Affaires', U.plural(db.affaires.length, 'affaire') + ' suivies, de la planification à l’envoi de l’étude', actions) +
       '<div class="barre-outils">' +
       '<label class="recherche"><span class="vh">Rechercher une affaire</span><input id="rech-affaires" type="search" placeholder="Rechercher une résidence, une ville, une référence…" value="' + esc(rechAffaires) + '" data-filtre="affaires" autocomplete="off"></label>' +
       '<label><span class="vh">Type d’étude</span><select data-nav="y"><option value="">Tous les types</option><option value="REA"' + (y === 'REA' ? ' selected' : '') + '>Études REA</option><option value="COL"' + (y === 'COL' ? ' selected' : '') + '>Études colonne</option><option value="RAC"' + (y === 'RAC' ? ' selected' : '') + '>Études raccordement</option></select></label>' +
       '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>' +
-      '<div class="puces" role="group" aria-label="Filtrer par étape">' + FILTRES.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + compte(f) + '</span></a>').join('') + '</div>' +
-      '<div id="liste-affaires">' + lignesAffaires(list) + '</div></div>';
+      '<div class="puces defile" role="group" aria-label="Filtrer par étape">' + FILTRES.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + compte(f) + '</span></a>').join('') + '</div>' +
+      mob + '<div id="liste-affaires">' + lignesAffaires(list) + '</div></div>';
   }
 
   /* ---------- Fiche affaire ---------- */
@@ -355,6 +506,7 @@
     if (canSaisir(a) && e !== 'envoyee') actions += btnLien(e === 'aediter' || e === 'areprendre' ? 'Éditer l’étude' : 'Ouvrir la saisie', lien('saisie', [a.id]), 'primaire');
     if (can('planifier') && ['aplanifier', 'retard', 'areprendre'].indexOf(e) >= 0) actions += btn(e === 'aplanifier' ? 'Planifier une visite' : 'Planifier une nouvelle visite', 'data-act="planifier" data-affaire="' + a.id + '"', e === 'aplanifier' ? 'primaire' : 'secondaire', I.plus);
     if (last) actions += btnLien('Voir l’étude ' + ind(last.indice), lien('doc', [last.id]), 'secondaire');
+    actions += '<a class="btn secondaire" href="' + itineraire(a) + '" target="_blank" rel="noopener">' + I.itineraire + '<span>Itinéraire</span></a>';
     actions += btn('Partager l’étude', 'data-act="partager" data-affaire="' + a.id + '"', 'secondaire', I.televerser);
     const sous = '<span>' + esc(a.ref) + '</span><span>' + esc(a.adresse) + ', ' + esc(a.ville) + '</span>';
 
@@ -560,7 +712,9 @@
         }).join('') + '</div>';
       } else corps = m.vues[sec](ctx, K, H);
       const prevS = secs[idx - 1], nextS = secs[idx + 1];
-      centre = '<div class="sec-tete"><span class="n">' + (idx + 1) + '</span><h2>' + esc(titre) + '</h2>' + tag(secStatut(K, sec).txt, secStatut(K, sec).lvl) + '</div>' +
+      const puces = mqDesk.matches ? '' : '<nav class="puces defile sec-puces" aria-label="Sections de l’étude"><a class="puce" href="' + lien('saisie', [a.id]) + '">Vue d’ensemble</a>' +
+        secs.map((x, k) => { const st = secStatut(K, x.id); return '<a class="puce' + (x.id === sec ? ' on' : '') + '" href="' + lien('saisie', [a.id, x.id]) + '"' + (x.id === sec ? ' aria-current="true"' : '') + '><i class="led l-' + st.lvl + '"></i>' + (k + 1) + '. ' + esc(x.titre) + '</a>'; }).join('') + '</nav>';
+      centre = puces + '<div class="sec-tete"><span class="n">' + (idx + 1) + '</span><h2>' + esc(titre) + '</h2>' + tag(secStatut(K, sec).txt, secStatut(K, sec).lvl) + '</div>' +
         '<div class="formulaire">' + corps + '</div>' +
         '<div class="sec-pied">' + (prevS ? btnLien(esc(prevS.titre), lien('saisie', [a.id, prevS.id]), 'discret', I.retour) : '<span></span>') +
         (nextS ? btnLien('Section suivante : ' + esc(nextS.titre), lien('saisie', [a.id, nextS.id]), 'secondaire') : btnLien('Vue d’ensemble', lien('saisie', [a.id]), 'secondaire')) + '</div>';
@@ -610,12 +764,13 @@
     const SF = [['', 'Toutes'], ['editee', 'À valider'], ['a_reprendre', 'À reprendre'], ['validee', 'Validées'], ['envoyee', 'Envoyées']];
     const outils = '<div class="onglets-page" role="tablist"><a role="tab" href="' + nav({ o: 'etudes' }) + '" aria-selected="' + (o === 'etudes') + '">Études éditées <span>' + vers.length + '</span></a>' +
       '<a role="tab" href="' + nav({ o: 'rapports', s: '' }) + '" aria-selected="' + (o === 'rapports') + '">Rapports de visite <span>' + rapports.length + '</span></a></div>' +
-      '<div class="barre-outils">' + (o === 'etudes' ? '<div class="puces" role="group" aria-label="Filtrer par statut">' + SF.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + (f[0] ? vers.filter((v) => v.statut === f[0]).length : vers.length) + '</span></a>').join('') + '</div>' : '') +
+      '<div class="barre-outils">' + (o === 'etudes' ? '<div class="puces defile" role="group" aria-label="Filtrer par statut">' + SF.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + (f[0] ? vers.filter((v) => v.statut === f[0]).length : vers.length) + '</span></a>').join('') + '</div>' : '') +
       '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>';
     let corps;
     if (o === 'etudes') {
       const l = vers.filter((v) => !s || v.statut === s).sort((x, y) => (x.editeeLe < y.editeeLe ? 1 : -1));
-      corps = l.length ? '<table class="tableau etudes"><thead><tr><th>Affaire</th><th>Indice</th><th>Éditée</th><th>Validation</th><th>Envoi à Enedis</th><th>Statut</th></tr></thead><tbody>' + l.map((v) => {
+      if (!mqDesk.matches) corps = l.length ? '<div class="cartes">' + l.map(carteEtude).join('') + '</div>' : '<div class="vide"><p>Aucune étude ' + (s ? 'avec ce statut' : 'éditée') + ' pour le moment.</p></div>';
+      else corps = l.length ? '<table class="tableau etudes"><thead><tr><th>Affaire</th><th>Indice</th><th>Éditée</th><th>Validation</th><th>Envoi à Enedis</th><th>Statut</th></tr></thead><tbody>' + l.map((v) => {
         const a = aff(v.affaireId), st = VSTAT[v.statut];
         return '<tr data-go="' + lien('doc', [v.id]) + '"><td class="c-aff"><a href="' + lien('doc', [v.id]) + '"><b>' + esc(a.residence) + '</b></a><small>' + esc(a.ref) + ', ' + modele(a).nom + '</small></td>' +
           '<td class="c-ind"><b>' + ind(v.indice) + '</b></td>' +
@@ -625,7 +780,8 @@
           '<td class="c-stat">' + tag(st[0], st[1]) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="vide"><p>Aucune étude ' + (s ? 'avec ce statut' : 'éditée') + ' pour le moment.</p></div>';
     } else {
-      corps = rapports.length ? '<table class="tableau rapports"><thead><tr><th>Affaire</th><th>Date de visite</th><th>Réalisée par</th><th>Horaires</th><th>Réserves</th><th>Étude</th></tr></thead><tbody>' + rapports.map((v) => {
+      if (!mqDesk.matches) corps = rapports.length ? '<div class="cartes">' + rapports.map(carteRapport).join('') + '</div>' : '<div class="vide"><p>Aucun rapport de visite pour le moment.</p></div>';
+      else corps = rapports.length ? '<table class="tableau rapports"><thead><tr><th>Affaire</th><th>Date de visite</th><th>Réalisée par</th><th>Horaires</th><th>Réserves</th><th>Étude</th></tr></thead><tbody>' + rapports.map((v) => {
         const a = aff(v.affaireId), last = derniere(a.id), dur = Math.round((new Date(v.fin) - new Date(v.debut)) / 60000);
         return '<tr data-go="' + lien('rapport', [v.id]) + '"><td class="c-aff"><a href="' + lien('rapport', [v.id]) + '"><b>' + esc(a.residence) + '</b></a><small>' + esc(a.ref) + ', ' + esc(a.ville) + '</small></td>' +
           '<td>' + U.frDate(v.date, 'jour') + '</td><td class="c-qui">' + avatar(user(v.realiseeParId), 'mini') + '<span>' + esc(nomU(v.realiseeParId)) + '</span></td>' +
@@ -738,12 +894,7 @@
     });
     svgC += '</svg>';
 
-    /* Répartition des affaires */
-    const groupes = [['aplanifier', 'À planifier', 'var(--neutre-fort)', ''], ['visite', 'Visites', 'var(--bleu)', 'visite'], ['etude', 'À éditer', 'var(--att)', 'etude'], ['validation', 'En validation', 'var(--signal)', 'validation'], ['envoyee', 'Envoyées', 'var(--ok)', 'envoyee']];
-    const cnt = groupes.map((gp) => { const f = FILTRES.find((x) => x[0] === (gp[0] === 'aplanifier' ? 'aplanifier' : gp[3])); return affs.filter((a) => f[2].indexOf(etat(a)) >= 0).length; });
-    const tot = Math.max(1, U.sum(cnt));
-    const repart = '<div class="repart"><div class="repart-barre">' + groupes.map((gp, i) => cnt[i] ? '<i style="width:' + (cnt[i] / tot * 100) + '%;background:' + gp[2] + '" title="' + gp[1] + ' : ' + cnt[i] + '"></i>' : '').join('') + '</div>' +
-      '<div class="legende">' + groupes.map((gp, i) => '<a href="' + lien('affaires', [], { s: gp[0] === 'aplanifier' ? 'aplanifier' : gp[3], t: t === 'tous' ? '' : t }) + '"><i style="background:' + gp[2] + '"></i>' + gp[1] + ' <b>' + cnt[i] + '</b></a>').join('') + '</div></div>';
+    const repart = repartition(affs, t);
 
     /* Par technicien */
     let parTech = '';
@@ -763,17 +914,8 @@
         }).join('') + '</tbody></table></div></section>';
     }
 
-    /* Points d'attention */
-    const pts = [];
-    db.visites.filter((v) => ids.has(v.affaireId) && (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T).forEach((v) => pts.push(['ko', 'Visite du ' + U.frDate(v.date, 'court') + ' non clôturée', aff(v.affaireId).residence + ', ' + nomU(v.techId), lien('affaire', [v.affaireId])]));
-    vers.filter((v) => v.statut === 'editee').forEach((v) => { const j = U.diffDays(U.dayOf(v.editeeLe), T); pts.push([j >= 1 ? 'att' : 'info', 'Étude ' + ind(v.indice) + ' à valider' + (j >= 1 ? ' depuis ' + U.plural(j, 'jour') : ''), aff(v.affaireId).residence + ', éditée par ' + nomU(v.editeeParId), lien('doc', [v.id])]); });
-    affs.filter((a) => etat(a) === 'areprendre').forEach((a) => pts.push(['ko', 'Étude à reprendre', a.residence + ', ' + nomU(a.techId), lien('affaire', [a.id])]));
-    affs.filter((a) => a.ag && a.ag >= T && U.diffDays(T, a.ag) <= 30 && etat(a) !== 'envoyee').forEach((a) => pts.push(['att', 'Assemblée générale dans ' + U.plural(U.diffDays(T, a.ag), 'jour'), a.residence + ', étude pas encore envoyée', lien('affaire', [a.id])]));
-    if (global) { const ap = affs.filter((a) => etat(a) === 'aplanifier').length; if (ap) pts.push(['info', U.plural(ap, 'affaire') + ' à planifier', 'Aucune visite programmée', lien('affaires', [], { s: 'aplanifier' })]); }
-    const ordre = { ko: 0, att: 1, info: 2 };
-    pts.sort((x, y) => ordre[x[0]] - ordre[y[0]]);
-    const attention = '<section class="panneau"><h2 class="panneau-titre">Points d’attention <span class="compte">' + pts.length + '</span></h2>' + (pts.length ? '<ul class="alertes">' + pts.map((p) =>
-      '<li><a href="' + p[3] + '" class="alerte a-' + p[0] + '"><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small>' + I.suite + '</a></li>').join('') + '</ul>' : '<p class="small pad">Rien à signaler.</p>') + '</section>';
+    const pts = pointsAttention(affs, global);
+    const attention = '<section class="panneau"><h2 class="panneau-titre">Points d’attention <span class="compte">' + pts.length + '</span></h2>' + listeAlertes(pts) + '</section>';
 
     const outils = global ? '<div class="barre-outils"><label><span class="vh">Périmètre</span><select data-nav="t"><option value="tous">Toute l’agence</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + '</option>').join('') + '</select></label></div>' : '';
     return '<div class="page">' + tete(global ? 'Pilotage' : 'Mon activité', global ? (t === 'tous' ? 'Activité de l’agence, mise à jour en temps réel' : 'Activité de ' + esc(nomU(t))) : 'Vos visites et vos études, mises à jour en temps réel') + outils + kpis +
@@ -1050,8 +1192,8 @@
   /* =====================================================================
      RENDU ET ÉVÉNEMENTS
      ===================================================================== */
-  const VUES = { agenda: vAgenda, affaires: vAffaires, affaire: vAffaire, saisie: vSaisie, etudes: vEtudes, doc: vDoc, rapport: vRapport, pilotage: vPilotage, profil: vProfil };
-  const TITRES = { agenda: 'Agenda', affaires: 'Affaires', affaire: 'Affaire', saisie: 'Saisie', etudes: 'Études et rapports', doc: 'Étude', rapport: 'Compte rendu', pilotage: 'Pilotage', profil: 'Profil' };
+  const VUES = { accueil: vAccueil, agenda: vAgenda, affaires: vAffaires, affaire: vAffaire, saisie: vSaisie, etudes: vEtudes, doc: vDoc, rapport: vRapport, pilotage: vPilotage, profil: vProfil };
+  const TITRES = { accueil: 'Accueil', agenda: 'Agenda', affaires: 'Affaires', affaire: 'Affaire', saisie: 'Saisie', etudes: 'Études et rapports', doc: 'Étude', rapport: 'Compte rendu', pilotage: 'Pilotage', profil: 'Profil' };
 
   function render() {
     const r = route();
@@ -1059,11 +1201,12 @@
     if (!me) { app.innerHTML = vConnexion(); document.title = 'SONDE by Astridsen'; return; }
     if (r.name !== 'saisie') saisieCtx = null;
     let html;
-    try { html = (VUES[r.name] || vAgenda)(r); }
+    try { html = (VUES[r.name] || vAccueil)(r); }
     catch (e) { console.error(e); html = '<div class="page">' + tete('Une erreur est survenue', 'Rechargez la page. Si le problème persiste, exportez vos données depuis votre profil.', btnLien('Retour à l’agenda', '#/agenda', 'secondaire')) + '</div>'; }
     app.innerHTML = shell(r, html);
     if (S.annot) S.annot.ajuster(app);
-    document.title = (TITRES[r.name] || 'Agenda') + ' · SONDE by Astridsen';
+    const pon = app.querySelector('.sec-puces .on'); if (pon) { const nv = pon.parentNode; nv.scrollLeft = pon.getBoundingClientRect().left - nv.getBoundingClientRect().left + nv.scrollLeft - 16; }
+    document.title = (TITRES[r.name] || 'Accueil') + ' · SONDE by Astridsen';
   }
   function renderKeep() {
     setTimeout(() => {
@@ -1091,7 +1234,7 @@
     if (!b || b.disabled || b.tagName === 'INPUT') return;
     const act = b.dataset.act;
     if (act === 'fermerDlg') { fermerDlg(); return; }
-    if (act === 'connexion') { me = user(b.dataset.id); S.store.setUser(me.id); if (!location.hash || location.hash === '#/profil') location.hash = '#/agenda'; render(); window.scrollTo(0, 0); toast('Connecté en tant que ' + me.prenom + ' ' + me.nom + '.'); return; }
+    if (act === 'connexion') { me = user(b.dataset.id); S.store.setUser(me.id); if (!location.hash || location.hash === '#/profil') location.hash = '#/accueil'; render(); window.scrollTo(0, 0); toast('Connecté en tant que ' + me.prenom + ' ' + me.nom + '.'); return; }
     if (act === 'deconnexion') { me = null; S.store.setUser(null); render(); return; }
     if (act === 'planifier') { dlgPlanifier({ affaire: b.dataset.affaire, visite: b.dataset.visite, date: b.dataset.date, tech: b.dataset.tech }); return; }
     if (act === 'nouvelleAffaire') { dlgNouvelleAffaire(); return; }
