@@ -230,46 +230,98 @@
     const T = U.today(), now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const global = can('piloter');
     const mesVis = db.visites.filter((v) => v.statut !== 'annulee' && (global || v.techId === me.id));
-    const auj = mesVis.filter((v) => v.date === T).sort(ordreVis);
+    const auj = mesVis.filter((v) => v.date === T);
     const affs = db.affaires.filter((a) => global || a.techId === me.id);
-    const enCours = mesVis.find((v) => v.statut === 'encours' && v.date === T);
+    const enCours = mesVis.find((v) => v.statut === 'encours');
     const prochaine = enCours || mesVis.filter((v) => v.statut === 'planifiee' && (v.date > T || (v.date === T && finHeure(v) >= hm))).sort(ordreVis)[0];
-    const jour = U.frDate(T, 'jour');
-    let hero = '';
-    if (prochaine) {
-      const a = aff(prochaine.affaireId), u = user(prochaine.techId);
-      const quand = prochaine.statut === 'encours' ? 'Visite en cours depuis ' + U.hm(prochaine.debut).replace(':', 'h') : (prochaine.date === T ? 'Prochaine visite aujourd’hui à ' : 'Prochaine visite le ' + U.frDate(prochaine.date, 'jour') + ' à ') + (prochaine.statut === 'encours' ? '' : hh(prochaine.heure));
-      hero = '<section class="hero-vis"><p class="hero-quand">' + (prochaine.statut === 'encours' ? '<span class="pulse" aria-hidden="true"></span>' : '') + esc(quand) + '</p>' +
-        '<h2>' + esc(a.residence) + '</h2><p class="hero-adr">' + esc(a.adresse) + ', ' + esc(a.ville) + '</p>' +
-        '<p class="hero-meta"><span>' + esc(modele(a).nom) + '</span><span>' + esc(a.ref) + '</span>' + (global && u ? '<span>' + esc(u.prenom + ' ' + u.nom) + '</span>' : '') + '</p>' +
-        '<div class="hero-act">' + (canSaisir(a) ? btnLien(prochaine.statut === 'encours' ? 'Reprendre la saisie' : 'Ouvrir la saisie', lien('saisie', [a.id]), 'primaire') : btnLien('Voir l’affaire', lien('affaire', [a.id]), 'primaire')) +
-        '<a class="btn hero-sec" href="' + itineraire(a) + '" target="_blank" rel="noopener">' + I.itineraire + '<span>Itinéraire</span></a></div></section>';
-    }
-    const kpi = (val, lib, href, ton) => '<a class="kpi' + (ton ? ' ' + ton : '') + '" href="' + href + '"><b>' + val + '</b><span>' + lib + '</span></a>';
     const n = (f) => affs.filter((a) => f.indexOf(etat(a)) >= 0).length;
     const lundi = U.monday(T);
     const envSem = db.versions.filter((v) => v.envoyeeLe && U.dayOf(v.envoyeeLe) >= lundi && (global || (aff(v.affaireId) || {}).techId === me.id)).length;
-    const kpis = '<div class="kpis kpis-2">' + (global
-      ? kpi(db.versions.filter((v) => v.statut === 'editee').length, 'études à valider', lien('etudes', [], { s: 'editee' }), 'att') +
-        kpi(db.visites.filter((v) => (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T).length, 'visites à clôturer', lien('agenda', [], { m: 'jour' }), 'ko') +
-        kpi(n(['aplanifier']), 'affaires à planifier', lien('affaires', [], { s: 'aplanifier' })) +
-        kpi(envSem, 'études envoyées cette semaine', lien('etudes', [], { s: 'envoyee' }), 'bon')
-      : kpi(auj.length, 'visites aujourd’hui', lien('agenda', [], { m: 'jour', d: T })) +
-        kpi(n(['aediter']), 'études à éditer', lien('affaires', [], { s: 'etude' }), 'att') +
-        kpi(n(['areprendre']), 'études à reprendre', lien('affaires', [], { s: 'etude' }), n(['areprendre']) ? 'ko' : '') +
-        kpi(envSem, 'études envoyées cette semaine', lien('etudes', [], { s: 'envoyee', t: me.id }), 'bon')) + '</div>';
+    const semaine = (() => { const d = U.parse(T); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - j1) / 864e5 - 3 + ((j1.getDay() + 6) % 7)) / 7); })();
+    const quand = (v) => (v.statut === 'encours' ? 'En cours depuis ' + U.hm(v.debut).replace(':', 'h') : (v.date === T ? 'Aujourd’hui à ' : U.frDate(v.date, 'jour').replace(/^./, (c) => c.toUpperCase()) + ' à ') + hh(v.heure));
+    const plur = (k, sing, pl) => k + ' ' + (k > 1 ? pl : sing);
+
+    /* Tuile : icône, titre, phrase ; lien, action ou import de fichier */
+    const tuile = (o) => {
+      const corps = '<span class="tuile-ic">' + o.ic + '</span><b>' + o.titre + '</b><small>' + o.desc + '</small>' + (o.n ? '<em class="tuile-n">' + o.n + '</em>' : '');
+      if (o.fichier) return '<label class="tuile">' + corps + '<input type="file" accept="application/json,.json" data-act="importer" hidden></label>';
+      if (o.act) return '<button type="button" class="tuile" ' + o.act + '>' + corps + '</button>';
+      return '<a class="tuile" href="' + o.href + '"' + (o.externe ? ' target="_blank" rel="noopener"' : '') + '>' + corps + '</a>';
+    };
+    const groupe = (titre, ton, tuiles) => '<section class="groupe g-' + ton + '"><h2 class="groupe-titre">' + titre + '</h2><div class="tuiles">' + tuiles.map(tuile).join('') + '</div></section>';
+    const big = (p) => svg(p, 30);
+    const IC = {
+      visite: big('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+      photo: big('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+      route: big('<path d="M3 11l18-8-8 18-2-8z"/>'),
+      cr: big('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>'),
+      editer: big('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+      reprendre: big('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+      partage: big('<path d="M12 4v11M7 9l5-5 5 5"/><path d="M5 14v5h14v-5"/>'),
+      envoyee: big('<path d="M3 11l18-8-6 18-3-7z"/><path d="M12 14l9-11"/>'),
+      agenda: big('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+      affaires: big('<path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3"/><path d="M3 12h18"/>'),
+      pilotage: big('<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>'),
+      profil: big('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+      planifier: big('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>'),
+      valider: big('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
+      alerte: big('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
+      nouvelle: big('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M13 12v6M10 15h6"/>')
+    };
+    let groupes = '';
+    if (!global) {
+      const pa = prochaine ? aff(prochaine.affaireId) : null;
+      const secPhoto = pa ? (pa.type === 'RAC' ? 'planches' : 'photos') : '';
+      groupes += groupe('Sur le terrain', 'bleu', [
+        pa ? { ic: IC.visite, titre: prochaine.statut === 'encours' ? 'Visite en cours' : 'Prochaine visite', desc: esc(pa.residence) + ', ' + esc(quand(prochaine)).toLowerCase(), href: lien('saisie', [pa.id]) }
+          : { ic: IC.visite, titre: 'Prochaine visite', desc: 'Aucune visite à venir', href: lien('agenda') },
+        { ic: IC.photo, titre: 'Photo chantier', desc: pa ? 'Prise et rangée dans ' + esc(pa.residence) : 'Ouvrez d’abord une visite', href: pa ? lien('saisie', [pa.id, secPhoto]) : lien('agenda') },
+        { ic: IC.route, titre: 'Itinéraire', desc: pa ? esc(pa.adresse) + ', ' + esc(pa.ville.replace(/^\d{5}\s*/, '')) : 'Vers la prochaine visite', href: pa ? itineraire(pa) : lien('agenda'), externe: !!pa },
+        enCours ? { ic: IC.cr, titre: 'Clôturer la visite', desc: 'Compte rendu signé à votre nom', act: 'data-act="cloturer" data-visite="' + enCours.id + '"' }
+          : { ic: IC.cr, titre: 'Comptes rendus', desc: 'Vos visites réalisées', href: lien('etudes', [], { o: 'rapports', t: me.id }) }
+      ]);
+      groupes += groupe('Mes études', 'orange', [
+        { ic: IC.editer, titre: 'À éditer', desc: n(['aediter']) ? plur(n(['aediter']), 'étude après visite', 'études après visite') : 'Rien en attente', n: n(['aediter']), href: lien('affaires', [], { s: 'etude' }) },
+        { ic: IC.reprendre, titre: 'À reprendre', desc: n(['areprendre']) ? plur(n(['areprendre']), 'reprise demandée', 'reprises demandées') : 'Aucune reprise demandée', n: n(['areprendre']), href: lien('affaires', [], { s: 'etude' }) },
+        { ic: IC.partage, titre: 'Importer une étude', desc: 'Reçue d’un autre appareil', fichier: true },
+        { ic: IC.envoyee, titre: 'Envoyées', desc: plur(envSem, 'étude cette semaine', 'études cette semaine'), href: lien('etudes', [], { s: 'envoyee', t: me.id }) }
+      ]);
+      groupes += groupe('Mon activité', 'vert', [
+        { ic: IC.agenda, titre: 'Mon agenda', desc: auj.length ? plur(auj.length, 'visite aujourd’hui', 'visites aujourd’hui') : 'Pas de visite aujourd’hui', href: lien('agenda') },
+        { ic: IC.affaires, titre: 'Mes affaires', desc: plur(affs.filter((a) => etat(a) !== 'envoyee').length, 'affaire en cours', 'affaires en cours'), href: lien('affaires') },
+        { ic: IC.pilotage, titre: 'Mon activité', desc: 'Délais, études du jour même', href: lien('pilotage') },
+        { ic: IC.profil, titre: 'Mon profil', desc: 'Logos, sauvegarde, profil', href: lien('profil') }
+      ]);
+    } else {
+      const retards = db.visites.filter((v) => (v.statut === 'encours' || v.statut === 'planifiee') && v.date < T).length;
+      const aValider = db.versions.filter((v) => v.statut === 'editee').length, aEnvoyer = db.versions.filter((v) => v.statut === 'validee').length;
+      groupes += groupe('Planification', 'bleu', [
+        { ic: IC.planifier, titre: 'Planifier', desc: 'Une visite, date et technicien', act: 'data-act="planifier"' },
+        { ic: IC.affaires, titre: 'À planifier', desc: n(['aplanifier']) ? plur(n(['aplanifier']), 'affaire sans visite', 'affaires sans visite') : 'Toutes les affaires ont une visite', n: n(['aplanifier']), href: lien('affaires', [], { s: 'aplanifier' }) },
+        { ic: IC.alerte, titre: 'À clôturer', desc: retards ? plur(retards, 'visite passée non clôturée', 'visites passées non clôturées') : 'Aucune visite en retard', n: retards, href: lien('agenda', [], { m: 'jour' }) },
+        { ic: IC.agenda, titre: 'Agenda équipe', desc: plur(auj.length, 'visite aujourd’hui', 'visites aujourd’hui'), href: lien('agenda') }
+      ]);
+      groupes += groupe('Validation des études', 'orange', [
+        { ic: IC.valider, titre: 'À valider', desc: aValider ? plur(aValider, 'étude à valider', 'études à valider') : 'Rien à valider', n: aValider, href: lien('etudes', [], { s: 'editee' }) },
+        { ic: IC.envoyee, titre: 'À envoyer', desc: aEnvoyer ? plur(aEnvoyer, 'étude validée', 'études validées') : 'Rien à envoyer', n: aEnvoyer, href: lien('etudes', [], { s: 'validee' }) },
+        { ic: IC.nouvelle, titre: 'Nouvelle affaire', desc: 'REA, colonne ou raccordement', act: 'data-act="nouvelleAffaire"' },
+        { ic: IC.partage, titre: 'Importer une étude', desc: 'Reçue d’un technicien', fichier: true }
+      ]);
+      groupes += groupe('Pilotage', 'vert', [
+        { ic: IC.pilotage, titre: 'Pilotage', desc: plur(envSem, 'étude envoyée cette semaine', 'études envoyées cette semaine'), href: lien('pilotage') },
+        { ic: IC.affaires, titre: 'Affaires', desc: plur(affs.filter((a) => etat(a) !== 'envoyee').length, 'affaire en cours', 'affaires en cours'), href: lien('affaires') },
+        { ic: IC.cr, titre: 'Études et rapports', desc: 'Qui a fait quoi, et quand', href: lien('etudes') },
+        { ic: IC.profil, titre: 'Mon profil', desc: 'Logos, sauvegarde, profil', href: lien('profil') }
+      ]);
+    }
     const pts = pointsAttention(affs, global);
+    const jour = U.frDate(T, 'jour');
     return '<div class="page accueil">' +
-      '<div class="page-tete"><div class="page-titre"><div><h1>' + (now.getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' ' + esc(me.prenom) + '</h1><p class="sous">' + esc(jour.charAt(0).toUpperCase() + jour.slice(1)) + '</p></div>' +
-      (can('planifier') ? '<div class="actions">' + btn('Planifier une visite', 'data-act="planifier"', 'primaire', I.plus) + '</div>' : '') + '</div></div>' +
-      hero + kpis +
-      '<div class="grille-2"><div class="pile">' +
-      '<section class="panneau"><h2 class="panneau-titre">À faire maintenant <span class="compte' + (pts.some((p) => p[0] === 'ko') ? ' ko' : '') + '">' + pts.length + '</span></h2>' + listeAlertes(pts.slice(0, 6)) +
-      (pts.length > 6 ? '<a class="voir-tout" href="' + lien('pilotage') + '">Voir les ' + pts.length + ' points</a>' : '') + '</section></div>' +
-      '<div class="pile"><section class="panneau"><h2 class="panneau-titre">' + (global ? 'Visites de l’équipe aujourd’hui' : 'Mes visites aujourd’hui') + ' <span class="compte">' + auj.length + '</span></h2>' +
-      (auj.length ? '<div class="liste-jour">' + auj.map((v) => rangVisite(v, global)).join('') + '</div>' : '<p class="small pad">Aucune visite aujourd’hui.</p>') +
-      '<a class="voir-tout" href="' + lien('agenda') + '">Ouvrir l’agenda</a></section>' +
-      '<section class="panneau"><h2 class="panneau-titre">Météo des affaires</h2>' + repartition(affs, global ? '' : me.id) + '</section></div></div></div>';
+      '<div class="accueil-tete"><div><h1>' + (now.getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' ' + esc(me.prenom) + '</h1><p class="sous">' + esc(jour.charAt(0).toUpperCase() + jour.slice(1)) + ', semaine ' + semaine + '</p></div>' +
+      '<a class="btn secondaire petit" href="' + lien('profil') + '">Changer</a></div>' +
+      groupes +
+      (pts.length ? '<section class="groupe g-rouge"><h2 class="groupe-titre">À faire maintenant</h2><div class="panneau">' + listeAlertes(pts.slice(0, 5)) + (pts.length > 5 ? '<a class="voir-tout" href="' + lien('pilotage') + '">Voir les ' + pts.length + ' points</a>' : '') + '</div></section>' : '') +
+      '</div>';
   }
   /* Rangée compacte façon planning : bloc horaire à gauche */
   function rangVisite(v, avecTech) {

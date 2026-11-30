@@ -819,6 +819,31 @@ body.annot-ouvert { overflow: hidden; }
   .fab { display: none; }
 }
 
+
+/* ---------- Accueil en tuiles d'action ---------- */
+.accueil { gap: 22px; }
+.accueil-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.accueil-tete h1 { font-size: 34px; }
+.groupe { --sc: var(--bleu); --tb: #EEF4FC; --tl: #C9DAF2; display: flex; flex-direction: column; gap: 12px; }
+.g-orange { --sc: #B4461A; --tb: #FFF7ED; --tl: #F1D7C1; }
+.g-vert { --sc: #1B7748; --tb: #EDF8F2; --tl: #C3E4D0; }
+.g-rouge { --sc: var(--ko); }
+.groupe-titre { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--f-texte); letter-spacing: .07em; text-transform: uppercase; color: var(--sc); }
+.groupe-titre::before { content: ""; width: 14px; height: 14px; border-radius: 3px; background: var(--sc); flex: none; }
+.tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tuile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 132px; padding: 16px 14px 16px 18px; border-radius: 16px; background: var(--tb); border: 1.5px solid var(--tl); border-left: 6px solid var(--sc); color: var(--encre); text-decoration: none; text-align: left; font: inherit; cursor: pointer; width: 100%; }
+.tuile:active { transform: scale(.985); }
+.tuile:hover { border-color: var(--sc); }
+.tuile-ic { color: var(--sc); display: flex; margin-bottom: 4px; }
+.tuile b { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.tuile small { font-size: 14.5px; color: var(--gris); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tuile-n { position: absolute; top: 12px; right: 12px; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: var(--sc); color: #fff; font: 700 14px/28px var(--f-texte); font-style: normal; text-align: center; }
+@media (min-width: 1024px) {
+  .tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .accueil { max-width: 1200px; }
+}
+@media (max-width: 359px) { .tuile b { font-size: 16px; } .tuile small { font-size: 13.5px; } }
+
 /* ---------- Impression : seul le document sort ---------- */
 @media print {
   @page { margin: 12mm; }
