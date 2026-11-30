@@ -124,6 +124,58 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
 .nav span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:12px;color:var(--muted)}
 .nav span.on{color:var(--kaki);font-weight:700}
 .demo{font-size:12px;color:var(--muted);text-align:center;padding-top:2px}
+.visits,.cols,.etude-ctrl,.etude-doc{display:flex;flex-direction:column;gap:14px}
+
+/* ---------- Format ordinateur (≥ 960 px) : menu latéral + écran central ; ≥ 1280 px : aperçu en direct à droite ---------- */
+.app.desk{display:grid;grid-template-columns:264px minmax(0,1fr);max-width:none;margin:0;box-shadow:none;min-height:100vh}
+.app.desk.has-live{grid-template-columns:264px minmax(0,1fr) minmax(400px,30vw)}
+.desk .main{display:flex;flex-direction:column;min-height:100vh;min-width:0;background:var(--ground)}
+.desk .main > .top,.desk .main > .body,.desk .main > .bar{padding-left:max(40px, calc((100% - 880px) / 2));padding-right:max(40px, calc((100% - 880px) / 2))}
+.desk .main > .top{padding-top:28px;padding-bottom:14px}
+.desk .main > .body{padding-top:8px;padding-bottom:32px;gap:16px}
+.desk .main > .bar{padding-top:14px;padding-bottom:16px}
+.desk .main > .bar > .btn{flex:0 1 260px;margin-left:auto}
+.desk .main > .bar > .btn.ghost{margin-left:0;flex:0 1 200px}
+.desk .main > .bar > .btn.ghost + .btn{margin-left:auto}
+.desk .main > .bar > div{flex:0 1 320px !important;margin-left:auto}
+.desk .main > .bar > div > .btn{flex:none}
+.has-live .main > .bar.hub-bar{display:none}
+.desk h1{font-size:32px}
+.desk .nav{display:none}
+.desk .visits{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.desk .visit{height:100%}
+.desk .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.desk .kpis{gap:12px} .desk .kpi{padding:14px 16px} .desk .kpi b{font-size:22px}
+.desk .etude{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:24px;align-items:start}
+.desk .etude-ctrl{position:sticky;top:20px}
+.desk .paper{padding:32px 40px;gap:22px}
+.desk .done{padding-top:56px}
+.desk .btn:hover:not([disabled]){filter:brightness(1.08)} .desk .sec:hover,.desk .visit:not([disabled]):hover{background:var(--ground)}
+
+.sb{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--kaki);color:#F7F4EC;display:flex;flex-direction:column;gap:22px;padding:28px 16px 20px;box-sizing:border-box}
+.sb .brand{padding:0 10px;display:flex;flex-direction:column;gap:4px}
+.sb .brand .eyebrow{color:var(--gold-light)}
+.sb .brand strong{font-family:var(--display);font-size:20px;line-height:1.25}
+.sb .grp{display:flex;flex-direction:column;gap:2px}
+.sb .grp > p{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#C9D2C0;padding:0 10px 6px}
+.sb .it{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:none;border-radius:10px;background:none;color:#F7F4EC;font:15px var(--text);text-align:left;cursor:pointer}
+.sb .it:hover:not([disabled]){background:rgba(255,255,255,.08)}
+.sb .it.on{background:rgba(255,255,255,.14);font-weight:700}
+.sb .it[disabled]{opacity:.5;cursor:default}
+.sb .it .n{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:12px;font-weight:700}
+.sb .it .lbl{flex:1;min-width:0;line-height:1.3}
+.sb .it .soon{font-size:11px;color:#C9D2C0}
+.sb .led{flex:none;width:9px;height:9px;border-radius:50%}
+.sb .led.ok{background:#8FC59B} .sb .led.warn{background:var(--gold-light)} .sb .led.err{background:#E9875A}
+.sb .doss{padding:0 10px 8px;display:flex;flex-direction:column;gap:2px}
+.sb .doss b{font-family:var(--display);font-size:15px;line-height:1.3}
+.sb .doss span{font-size:12px;color:#C9D2C0}
+.sb .foot{margin-top:auto;padding:0 10px;font-size:12px;line-height:1.4;color:#C9D2C0}
+
+.live{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--soft);border-left:1px solid var(--line);box-sizing:border-box;padding:24px 24px 32px;display:flex;flex-direction:column;gap:14px}
+.live .gen{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.live .gen .btn{min-height:46px;font-size:15px}
+.live .paper{padding:20px 18px;gap:16px}
 </style>
 
 <div class="app" id="app"></div>
@@ -341,14 +393,14 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
   V.visites = function(){
     var K = calc();
     return '<div class="top"><div style="display:flex;flex-direction:column;gap:4px"><p class="eyebrow">Astridsen · Terrain</p><h1>Mes visites du jour</h1><p class="muted">3 visites · données fictives</p></div></div>' +
-    '<div class="body">' +
+    '<div class="body"><div class="visits">' +
       '<button class="card visit" data-go="hub"><span class="row"><span class="time">08:30</span><span class="pill">Étude REA</span></span>' +
         '<span class="place">' + esc(S.dossier.residence) + '</span><span class="muted">' + esc(S.dossier.ville) + ' · ' + K.tot + ' places · préfinancement</span>' +
         '<span class="status">' + (S.sentAt ? 'Étude ' + vIndice() + ' envoyée à ' + S.sentAt : 'À faire · dossier prêt') + '</span></button>' +
       '<button class="card visit" disabled><span class="row"><span class="time">11:00</span><span class="pill light">Étude colonne</span></span><span class="place">Immeuble R+5 · 18 logements</span><span class="muted">Paris 11e · rénovation</span><span class="status">Planifiée</span></button>' +
-      '<button class="card visit" disabled><span class="row"><span class="time">14:30</span><span class="pill light">Étude REA</span></span><span class="place">Résidence Les Hauts du Parc</span><span class="muted">Ville-Exemple · 32 places extérieures</span><span class="status">Planifiée</span></button>' +
+      '<button class="card visit" disabled><span class="row"><span class="time">14:30</span><span class="pill light">Étude REA</span></span><span class="place">Résidence Les Hauts du Parc</span><span class="muted">Ville-Exemple · 32 places extérieures</span><span class="status">Planifiée</span></button></div>' +
       '<div class="card" style="display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--soft);border:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B4A36" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><p style="font-size:14px;line-height:1.35">Objectif : chaque étude envoyée avant de quitter le site.</p></div>' +
-      '<p class="demo">Maquette Astridsen. Touchez la première visite pour dérouler une étude REA.</p>' +
+      '<p class="demo">Maquette Astridsen. Ouvrez la première visite pour dérouler une étude REA.</p>' +
       '<button class="link" style="text-align:center" data-act="reset">Réinitialiser la démo</button>' +
     '</div>' +
     '<nav class="nav" aria-label="Navigation"><span class="on">Visites</span><span>Études</span><span>Pilotage</span></nav>';
@@ -381,7 +433,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
       }).join('') + '</div>' +
       '<p class="small">Les calculs (puissance, intensités, sections, équilibrage des phases, matériel) se mettent à jour à chaque saisie.</p>' +
     '</div>' +
-    '<div class="bar"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><button class="btn" data-act="generate"' + (K.errs ? ' disabled' : '') + '>Générer l’étude</button>' +
+    '<div class="bar hub-bar"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><button class="btn" data-act="generate"' + (K.errs ? ' disabled' : '') + '>Générer l’étude</button>' +
       '<span class="small" style="text-align:center">' + (K.errs ? K.errs + ' point' + (K.errs > 1 ? 's' : '') + ' bloquant' + (K.errs > 1 ? 's' : '') + ' à corriger' : (K.warns ? K.warns + ' avertissement' + (K.warns > 1 ? 's' : '') + ', génération possible' : 'Tous les contrôles sont au vert')) + '</span></div></div>';
   };
 
@@ -427,7 +479,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
     }
     var w = Math.min(100, K.pct);
     return header('3 · Places à desservir', 'hub') +
-    '<div class="body">' + zone('int') + zone('ext') +
+    '<div class="body"><div class="cols">' + zone('int') + zone('ext') + '</div>' +
       '<div class="card pad"><div class="row"><strong>Taux de desserte</strong><strong style="font-variant-numeric:tabular-nums">' + fr(K.pct, 1) + ' %</strong></div>' +
         '<div class="meter" role="img" aria-label="' + fr(K.pct, 1) + ' % des places desservies, seuil de 70 %"><i style="width:' + w + '%"></i><b style="left:70%"></b></div>' +
         '<p class="small">' + (S.dossier.prefi ? (K.pct >= 70 ? 'Éligible au préfinancement : seuil de 70 % atteint.' : 'Non éligible au préfinancement : il faut au moins 70 % des places.') : 'Sans préfinancement.') + '</p>' +
@@ -489,11 +541,11 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
     var K = calc();
     return header('6 · Photos par repère', 'hub') +
     '<div class="body">' +
-      '<p class="muted">Chaque photo est rattachée à un repère du réseau et classée automatiquement dans l’étude.</p>' +
+      '<p class="muted">Chaque photo est rattachée à un repère du réseau et classée automatiquement dans l’étude.</p><div class="cols">' +
       K.reperes.map(function(r){
         var n = nPhotos(r);
         return '<div class="card pad"><div class="row"><strong>' + esc(r) + '</strong><span class="st ' + (n ? 'ok' : 'warn') + '">' + (n ? n + ' photo' + (n > 1 ? 's' : '') : 'À prendre') + '</span></div>' + photoStrip(r) + '</div>';
-      }).join('') +
+      }).join('') + '</div>' +
     '</div>' +
     '<div class="bar"><button class="btn" data-go="hub">Enregistrer</button></div>';
   };
@@ -539,11 +591,11 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
   V.etude = function(){
     var K = calc();
     return header('Étude générée', 'hub', '<span class="pill">' + vIndice() + '</span>') +
-    '<div class="body">' +
+    '<div class="body"><div class="etude"><div class="etude-ctrl">' +
       '<div class="calc" style="background:var(--ok-bg);color:var(--ok)"><span style="display:flex;align-items:center;gap:8px">' + ICON.tick('#2E6B3D', 18) + '<b>Générée sur site à ' + S.genAt + '</b></span><strong>' + (K.checks.length - K.warns) + ' / ' + K.checks.length + ' contrôles</strong></div>' +
       '<p class="label">Contrôles automatiques</p>' +
       '<div class="card">' + K.checks.map(function(c){ return '<div class="ctrl"><span class="dot ' + c.lvl + '" aria-hidden="true">' + (c.lvl === 'ok' ? '✓' : '!') + '</span><span><span class="visually-hidden" style="position:absolute;left:-9999px">' + (c.lvl === 'ok' ? 'Conforme : ' : 'À vérifier : ') + '</span>' + c.txt + '</span></div>'; }).join('') + '</div>' +
-      '<p class="label">Aperçu du document</p>' + doc(K) +
+      '</div><div class="etude-doc"><p class="label">Aperçu du document</p>' + doc(K) + '</div></div>' +
     '</div>' +
     '<div class="bar"><button class="btn ghost" data-go="hub">Modifier</button><button class="btn wide" data-act="send">Valider et envoyer</button></div>';
   };
@@ -557,8 +609,70 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
     '<div class="bar"><button class="btn ghost" data-act="newIndice">Créer l’indice ' + 'V' + ('0' + (S.indice + 1)).slice(-2) + '</button><button class="btn wide" data-act="next">Visite suivante · 11:00</button></div>';
   };
 
+  /* ---------- Format ordinateur ---------- */
+  var mqDesk = window.matchMedia('(min-width: 960px)');
+  var mqWide = window.matchMedia('(min-width: 1280px)');
+  var SECTIONS = [ ['ident', 1, 'Identification'], ['acces', 2, 'Accès au site'], ['places', 3, 'Places à desservir'],
+                   ['reseau', 4, 'Réseau et travées'], ['contraintes', 5, 'Contraintes et travaux client'], ['photos', 6, 'Photos par repère'] ];
+  var DOSSIER_SCREENS = ['hub', 'ident', 'acces', 'places', 'reseau', 'contraintes', 'photos'];
+
+  function sidebar(){
+    var K = calc(), sc = S.screen;
+    function it(go, label, on, extra){ return '<button class="it' + (on ? ' on' : '') + '" data-go="' + go + '"' + (on ? ' aria-current="page"' : '') + '>' + label + (extra || '') + '</button>'; }
+    var h = '<div class="brand"><p class="eyebrow">Astridsen · Terrain</p><strong>Études REA</strong></div>' +
+      '<nav class="grp" aria-label="Navigation principale">' + it('visites', '<span class="lbl">Mes visites du jour</span>', sc === 'visites') +
+      '<button class="it" disabled><span class="lbl">Études</span><span class="soon">bientôt</span></button>' +
+      '<button class="it" disabled><span class="lbl">Pilotage</span><span class="soon">bientôt</span></button></nav>';
+    if (sc !== 'visites'){
+      h += '<nav class="grp" aria-label="Sections du dossier"><p>Dossier en cours</p>' +
+        '<div class="doss"><b>' + esc(S.dossier.residence) + '</b><span>' + esc(S.dossier.affaire) + ' · ' + vIndice() + '</span></div>' +
+        it('hub', '<span class="lbl">Vue d’ensemble</span>', sc === 'hub') +
+        SECTIONS.map(function(s){
+          var st = secStatus(K, s[0]);
+          return it(s[0], '<span class="n">' + s[1] + '</span><span class="lbl">' + s[2] + '</span><span class="led ' + st.lvl + '" title="' + st.txt + '"></span>', sc === s[0]);
+        }).join('') +
+        (S.genAt ? it('etude', '<span class="n">✓</span><span class="lbl">Étude générée</span>', sc === 'etude') : '') +
+        '</nav>';
+    }
+    h += '<p class="foot">Maquette · données fictives.<br>Rien n’est enregistré : recharger la page réinitialise la démo.</p>';
+    return h;
+  }
+
+  function live(){
+    var K = calc();
+    return '<div class="gen"><button class="btn" data-act="generate"' + (K.errs ? ' disabled' : '') + '>Générer l’étude</button>' +
+      '<span class="small" style="text-align:center">' + (K.errs ? K.errs + ' point' + (K.errs > 1 ? 's' : '') + ' bloquant' + (K.errs > 1 ? 's' : '') + ' à corriger' : (K.warns ? K.warns + ' avertissement' + (K.warns > 1 ? 's' : '') + ', génération possible' : 'Tous les contrôles sont au vert')) + '</span></div>' +
+      '<p class="label">Contrôles en direct</p>' +
+      '<div class="card">' + K.checks.map(function(c){ return '<button class="ctrl" data-go="' + c.sec + '" style="width:100%;background:none;border:none;border-bottom:1px solid var(--soft);font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="dot ' + c.lvl + '" aria-hidden="true">' + (c.lvl === 'ok' ? '✓' : '!') + '</span><span>' + c.txt + '</span></button>'; }).join('') + '</div>' +
+      '<p class="label">Aperçu du document</p>' + doc(K);
+  }
+
+  function hasLive(){ return mqWide.matches && DOSSIER_SCREENS.indexOf(S.screen) >= 0; }
+
   /* ---------- Rendu et événements ---------- */
-  function render(){ app.innerHTML = V[S.screen](); }
+  function render(){
+    if (!mqDesk.matches){ app.className = 'app'; app.innerHTML = V[S.screen](); return; }
+    var old = document.getElementById('live'), ls = old ? old.scrollTop : 0;
+    var withLive = hasLive();
+    app.className = 'app desk' + (withLive ? ' has-live' : '');
+    app.innerHTML = '<aside class="sb" id="sb" aria-label="Menu">' + sidebar() + '</aside>' +
+      '<main class="main">' + V[S.screen]() + '</main>' +
+      (withLive ? '<aside class="live" id="live" aria-label="Aperçu en direct">' + live() + '</aside>' : '');
+    var nl = document.getElementById('live'); if (nl) nl.scrollTop = ls;
+  }
+  /* Met à jour le menu et l’aperçu pendant la frappe, sans toucher au champ en cours de saisie */
+  var liveTimer = null;
+  function refreshSide(){
+    if (!mqDesk.matches) return;
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(function(){
+      var sb = document.getElementById('sb'); if (sb) sb.innerHTML = sidebar();
+      var lv = document.getElementById('live'); if (lv){ var y = lv.scrollTop; lv.innerHTML = live(); lv.scrollTop = y; }
+    }, 150);
+  }
+  function onMq(){ render(); }
+  if (mqDesk.addEventListener){ mqDesk.addEventListener('change', onMq); mqWide.addEventListener('change', onMq); }
+  else { mqDesk.addListener(onMq); mqWide.addListener(onMq); }
   function go(s){ S.screen = s; render(); window.scrollTo(0, 0); }
 
   app.addEventListener('click', function(e){
@@ -587,6 +701,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
     var t = e.target; if (!t.dataset || !t.dataset.bind || t.dataset.type) return;
     if (t.tagName === 'SELECT') return;
     set(t.dataset.bind, t.value);
+    refreshSide();
   });
   app.addEventListener('change', function(e){
     var t = e.target;
