@@ -27,11 +27,21 @@ Chaque action est tracée avec son auteur et son horodatage : planification, dé
 - **Étude REA** (réseau électrique auto, IRVE en copropriété) : places à desservir et préfinancement (70 %), tronçons communs, travées et REMBT, intensités et sections proposées, équilibrage des phases, liste de matériel.
 - **Étude colonne** : bilan de puissance avec foisonnement (NF C 14-100), intensité en pied de colonne, état de la colonne existante, préconisation et quantitatif estimatif.
 
+- **Étude raccordement** (augmentation de puissance, format « Visio » Enedis) : page de garde (version, lot, identification, intervenants, signatures), photo de façade avec la demande client, planches photos Existant / Projeté, travaux client et Enedis, schémas existant et projeté, sortie matériel avec les codes SERVAL. Le document sort en pages A4 portrait et paysage, prêtes à imprimer ou à enregistrer en PDF.
+
 Les règles de calcul sont dans `assets/js/modeles.js`. Les sections proposées restent à valider par le référent.
+
+### Annoter les photos, dessiner les schémas, signer
+
+Depuis le téléphone ou l'ordinateur (`assets/js/annot.js`) : trait libre, ligne, flèche, bulle de texte, repère numéroté, croix, cadre, et pour les schémas des symboles (S35, SPCM, CCPC, Linky, ECP, C4…). Les annotations restent modifiables : sélection, déplacement, modification du texte, suppression, retour arrière. Les signatures se font au doigt sur l'écran.
+
+### Passer une étude du téléphone au PC
+
+Sur la fiche affaire, **Partager l'étude** crée un fichier qui contient l'étude, ses photos, ses visites et son historique. Sur téléphone, il s'envoie directement par mail, Teams ou WhatsApp. Sur le PC, **Affaires > Importer une étude** le récupère. On peut alors tout modifier et repartager dans l'autre sens.
 
 ## Données
 
-Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** (localStorage), photos comprises, compressées à 1280 px. Le profil permet d'exporter et d'importer une sauvegarde JSON.
+Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px) dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.
 
 L'application fonctionne **hors ligne** après une première visite, ce qui est utile en sous-sol ou dans un parking sans réseau (service worker `sw.js`).
 
@@ -54,7 +64,8 @@ manifest.webmanifest  installation sur l'écran d'accueil
 sw.js                 fonctionnement hors ligne
 assets/css/app.css    styles (identité visuelle en tête de fichier)
 assets/js/store.js    données, persistance, jeu de démonstration
-assets/js/modeles.js  modèles d'étude REA et colonne (calculs, contrôles, document)
+assets/js/modeles.js  modèles d'étude REA, colonne et raccordement (calculs, contrôles, document)
+assets/js/annot.js    annotation des photos, dessin des schémas, signature
 assets/js/app.js      interface : navigation, vues, actions
 ```
 

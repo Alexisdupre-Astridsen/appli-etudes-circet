@@ -51,7 +51,9 @@
   const ind = (n) => 'V' + String(n).padStart(2, '0');
   const canSaisir = (a) => can('saisir') && (!estTech() || a.techId === me.id);
   function journal(aId, txt) { db.journal.push({ id: U.uid('j'), at: U.now(), userId: me.id, affaireId: aId, txt: txt }); }
-  function persist() { S.store.save(db); }
+  function persist() { if (saisieCtx) saisieCtx.a.modifieLe = U.now(); S.store.save(db); }
+  S.photoURL = (id) => db.photos[id] || '';
+  S.reglages = () => db.reglages || {};
   function avatar(u, s) { return u ? '<span class="avatar' + (s ? ' ' + s : '') + '" style="--c:' + u.couleur + '" title="' + esc(u.prenom + ' ' + u.nom) + '">' + ini(u) + '</span>' : '<span class="avatar vide" title="Non affecté">?</span>'; }
 
   /* ---------- États d'une affaire (le fil) ---------- */
@@ -174,7 +176,7 @@
   }
 
   function vProfil() {
-    const ko = Math.round(S.store.usage() / 1024);
+    const ko = Math.round(S.store.usage(db) / 1024);
     const autres = db.users.filter((u) => u.id !== me.id);
     return '<div class="page etroite">' + tete('Mon profil', esc(me.fonction) + ', secteur ' + esc(me.secteur)) +
       '<section class="panneau pad ident-profil">' + avatar(me, 'grand') + '<div><b>' + esc(me.prenom + ' ' + me.nom) + '</b><p class="small">' + esc(S.ROLES[me.role].nom) + '. ' +
@@ -187,7 +189,11 @@
       '<div class="rang-btn">' + btn('Exporter une sauvegarde', 'data-act="exporter"', 'secondaire', I.telecharger) +
       '<label class="btn secondaire">' + I.televerser + '<span>Importer une sauvegarde</span><input type="file" accept="application/json,.json" data-act="importer" hidden></label>' +
       btn('Remettre la démo à zéro', 'data-act="reinit"', 'discret danger') + '</div></section>' +
-      '<p class="note">SONDE by Astridsen, version 2.0. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<h2 class="sous-titre">Logos des études raccordement</h2><section class="panneau pad"><p class="small">Ils apparaissent en haut de la page de garde : maître d’ouvrage à gauche, votre entreprise à droite. Sans logo, le nom de l’organisme est écrit en toutes lettres.</p><div class="cols">' +
+      [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
+        return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
+          (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
+      '<p class="note">SONDE by Astridsen, version 2.1. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
   /* =====================================================================
@@ -328,11 +334,12 @@
     const list = affairesFiltrees(q);
     const base = db.affaires.filter((a) => (!y || a.type === y) && (!t || t === 'tous' || a.techId === t));
     const compte = (f) => (f[2] ? base.filter((a) => f[2].indexOf(etat(a)) >= 0).length : base.length);
-    const actions = can('creer') ? btn('Nouvelle affaire', 'data-act="nouvelleAffaire"', 'primaire', I.plus) : '';
+    const actions = '<label class="btn secondaire">' + I.telecharger + '<span>Importer une étude</span><input type="file" accept="application/json,.json" data-act="importer" hidden></label>' +
+      (can('creer') ? btn('Nouvelle affaire', 'data-act="nouvelleAffaire"', 'primaire', I.plus) : '');
     return '<div class="page">' + tete('Affaires', U.plural(db.affaires.length, 'affaire') + ' suivies, de la planification à l’envoi de l’étude', actions) +
       '<div class="barre-outils">' +
       '<label class="recherche"><span class="vh">Rechercher une affaire</span><input id="rech-affaires" type="search" placeholder="Rechercher une résidence, une ville, une référence…" value="' + esc(rechAffaires) + '" data-filtre="affaires" autocomplete="off"></label>' +
-      '<label><span class="vh">Type d’étude</span><select data-nav="y"><option value="">Tous les types</option><option value="REA"' + (y === 'REA' ? ' selected' : '') + '>Études REA</option><option value="COL"' + (y === 'COL' ? ' selected' : '') + '>Études colonne</option></select></label>' +
+      '<label><span class="vh">Type d’étude</span><select data-nav="y"><option value="">Tous les types</option><option value="REA"' + (y === 'REA' ? ' selected' : '') + '>Études REA</option><option value="COL"' + (y === 'COL' ? ' selected' : '') + '>Études colonne</option><option value="RAC"' + (y === 'RAC' ? ' selected' : '') + '>Études raccordement</option></select></label>' +
       '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>' +
       '<div class="puces" role="group" aria-label="Filtrer par étape">' + FILTRES.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + compte(f) + '</span></a>').join('') + '</div>' +
       '<div id="liste-affaires">' + lignesAffaires(list) + '</div></div>';
@@ -348,6 +355,7 @@
     if (canSaisir(a) && e !== 'envoyee') actions += btnLien(e === 'aediter' || e === 'areprendre' ? 'Éditer l’étude' : 'Ouvrir la saisie', lien('saisie', [a.id]), 'primaire');
     if (can('planifier') && ['aplanifier', 'retard', 'areprendre'].indexOf(e) >= 0) actions += btn(e === 'aplanifier' ? 'Planifier une visite' : 'Planifier une nouvelle visite', 'data-act="planifier" data-affaire="' + a.id + '"', e === 'aplanifier' ? 'primaire' : 'secondaire', I.plus);
     if (last) actions += btnLien('Voir l’étude ' + ind(last.indice), lien('doc', [last.id]), 'secondaire');
+    actions += btn('Partager l’étude', 'data-act="partager" data-affaire="' + a.id + '"', 'secondaire', I.televerser);
     const sous = '<span>' + esc(a.ref) + '</span><span>' + esc(a.adresse) + ', ' + esc(a.ville) + '</span>';
 
     const infos = '<section class="panneau"><h2 class="panneau-titre">Informations</h2><dl class="infos">' +
@@ -455,6 +463,7 @@
 
   function sectionsSaisie(a) {
     const m = modele(a);
+    if (m.sectionsCompletes) return m.sections;
     return [{ id: 'ident', titre: 'Identification' }, { id: 'acces', titre: 'Accès au site' }].concat(m.sections, [{ id: 'photos', titre: 'Photos par repère' }]);
   }
   function secStatut(K, sec) {
@@ -581,6 +590,7 @@
       const btnHtml = el.querySelector('.edition') ? el.querySelector('.edition').outerHTML : '';
       const y = el.scrollTop;
       el.innerHTML = apercu(a, saisieCtx.ctx, K, btnHtml);
+      if (S.annot) S.annot.ajuster(el);
       el.scrollTop = y;
     }, 180);
   }
@@ -660,7 +670,7 @@
     const a = aff(v.affaireId), m = modele(a), cr = v.cr || {};
     const dur = Math.round((new Date(v.fin) - new Date(v.debut)) / 60000);
     const suite = versionsDe(a.id).filter((x) => x.editeeLe >= v.debut)[0];
-    const photos = U.sum(Object.keys(a.data.photos), (k) => a.data.photos[k].length) + U.sum(Object.keys(a.data.demoPhotos), (k) => a.data.demoPhotos[k]);
+    const photos = m.nbPhotos ? m.nbPhotos(a.data) : U.sum(Object.keys(a.data.photos), (k) => a.data.photos[k].length) + U.sum(Object.keys(a.data.demoPhotos), (k) => a.data.demoPhotos[k]);
     const doc = '<article class="papier">' +
       '<header class="doc-tete"><div class="doc-marques"><span class="doc-circet">CIRCET</span><span class="doc-by">Rapport établi avec SONDE by Astridsen</span></div>' +
       '<div class="doc-titre"><div><p class="doc-type">Compte rendu de visite, ' + esc(m.nom.toLowerCase()) + '</p><h2>' + esc(a.residence) + '</h2><p class="doc-adr">' + esc(a.adresse) + ', ' + esc(a.ville) + '</p></div></div>' +
@@ -854,13 +864,14 @@
   function prochainOuvre() { let d = U.addDays(U.today(), 1); while ([0, 6].indexOf(U.parse(d).getDay()) >= 0) d = U.addDays(d, 1); return d; }
 
   function dlgNouvelleAffaire() {
-    const corps = '<fieldset class="champ"><legend>Type d’étude</legend><div class="seg plein"><label><input type="radio" name="type" value="REA" checked> Étude REA (IRVE)</label><label><input type="radio" name="type" value="COL"> Étude colonne</label></div></fieldset>' +
+    const corps = '<fieldset class="champ"><legend>Type d’étude</legend><div class="seg plein"><label><input type="radio" name="type" value="REA" checked> Étude REA (IRVE)</label><label><input type="radio" name="type" value="COL"> Étude colonne</label><label><input type="radio" name="type" value="RAC"> Raccordement</label></div></fieldset>' +
       '<div class="cols-form"><label class="champ"><span>N° d’affaire</span><input class="saisie" name="ref" required placeholder="IRVE-77-0450"></label>' +
       '<label class="champ"><span>Client (syndic)</span><input class="saisie" name="client" placeholder="Cabinet, syndic bénévole…"></label></div>' +
       '<label class="champ"><span>Résidence ou immeuble</span><input class="saisie" name="residence" required></label>' +
       '<div class="cols-form"><label class="champ"><span>Adresse</span><input class="saisie" name="adresse" required></label><label class="champ"><span>Code postal et ville</span><input class="saisie" name="ville" required placeholder="77000 Melun"></label></div>' +
       '<div class="si-rea cols-form"><label class="champ"><span>Places intérieures</span><input class="saisie" type="number" min="0" name="int" value="0"></label><label class="champ"><span>Places extérieures</span><input class="saisie" type="number" min="0" name="ext" value="0"></label></div>' +
       '<div class="si-rea cols-form"><label class="champ"><span>Assemblée générale</span><input class="saisie" type="date" name="ag"></label><label class="case"><input type="checkbox" name="prefi" checked><span>Avec préfinancement</span></label></div>' +
+      '<div class="si-rac" hidden><label class="champ"><span>Demande client</span><input class="saisie" name="demande" placeholder="Passage de C5 triphasé en C4 400A"></label></div>' +
       '<div class="si-col cols-form" hidden><label class="champ"><span>Niveaux</span><input class="saisie" type="number" min="0" name="niveaux" value="5"></label><label class="champ"><span>Logements</span><input class="saisie" type="number" min="0" name="logements" value="15"></label></div>';
     ouvrirDlg('Nouvelle affaire', corps, 'Créer l’affaire', (fd) => {
       const type = fd.get('type');
@@ -871,7 +882,7 @@
         id: U.uid('a'), ref: String(fd.get('ref')).trim(), type: type, residence: String(fd.get('residence')).trim(), adresse: String(fd.get('adresse')).trim(), ville: String(fd.get('ville')).trim(),
         client: String(fd.get('client') || '').trim(), chargeId: me.id, techId: null, prefi: type === 'REA' && !!fd.get('prefi'), ag: type === 'REA' ? String(fd.get('ag') || '') : '',
         creeLe: U.now(), creeParId: me.id,
-        data: S.store.nouvelleEtude(type, { client: String(fd.get('client') || ''), int: Number(fd.get('int')) || 0, ext: Number(fd.get('ext')) || 0, niveaux: Number(fd.get('niveaux')) || 0, logements: Number(fd.get('logements')) || 0 })
+        data: S.store.nouvelleEtude(type, { client: String(fd.get('client') || ''), int: Number(fd.get('int')) || 0, ext: Number(fd.get('ext')) || 0, niveaux: Number(fd.get('niveaux')) || 0, logements: Number(fd.get('logements')) || 0, demande: String(fd.get('demande') || '') })
       };
       db.affaires.push(a);
       journal(a.id, 'Affaire créée');
@@ -880,9 +891,10 @@
     }, {
       onInput() {
         const f = dlg.querySelector('form'); if (!f) return;
-        const rea = f.elements.namedItem('type').value === 'REA';
-        dlg.querySelectorAll('.si-rea').forEach((x) => { x.hidden = !rea; });
-        dlg.querySelectorAll('.si-col').forEach((x) => { x.hidden = rea; });
+        const ty = f.elements.namedItem('type').value;
+        dlg.querySelectorAll('.si-rea').forEach((x) => { x.hidden = ty !== 'REA'; });
+        dlg.querySelectorAll('.si-col').forEach((x) => { x.hidden = ty !== 'COL'; });
+        dlg.querySelectorAll('.si-rac').forEach((x) => { x.hidden = ty !== 'RAC'; });
       }
     });
   }
@@ -946,7 +958,7 @@
     go(lien('doc', [ver.id]));
   }
 
-  function compresser(file) {
+  function compresser(file, maxPx) {
     return new Promise((res, rej) => {
       const rd = new FileReader();
       rd.onerror = () => rej(new Error('Lecture impossible'));
@@ -954,10 +966,10 @@
         const img = new Image();
         img.onerror = () => rej(new Error('Image illisible'));
         img.onload = () => {
-          const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+          const max = maxPx || 1280, k = Math.min(1, max / Math.max(img.width, img.height));
           const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          res(c.toDataURL('image/jpeg', 0.72));
+          res({ url: c.toDataURL('image/jpeg', 0.74), ratio: c.height / c.width });
         };
         img.src = rd.result;
       };
@@ -980,6 +992,61 @@
     window.location.href = 'mailto:?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps);
   }
 
+  /* ---------- Partage d'une étude entre téléphone et ordinateur ---------- */
+  function paquetAffaire(a) {
+    const vis = db.visites.filter((v) => v.affaireId === a.id), vers = db.versions.filter((v) => v.affaireId === a.id), jr = db.journal.filter((j) => j.affaireId === a.id);
+    const photos = {};
+    (JSON.stringify([a.data, vers.map((v) => v.snap)]).match(/ph-[a-z0-9-]+/g) || []).forEach((id) => { if (db.photos[id]) photos[id] = db.photos[id]; });
+    return { type: 'sonde-affaire', version: 3, exporteLe: U.now(), exporteParId: me.id, affaire: a, visites: vis, versions: vers, journal: jr, photos: photos };
+  }
+  async function partager(a) {
+    journal(a.id, 'Étude partagée'); persist(); S.store.flush();
+    const nom = 'SONDE-' + a.ref.replace(/[^A-Za-z0-9-]+/g, '_') + '.json';
+    const json = JSON.stringify(paquetAffaire(a));
+    try {
+      const f = new File([json], nom, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Étude ' + a.ref, text: 'Étude ' + a.ref + ', ' + a.residence + ' : à ouvrir dans SONDE (Affaires, Importer une étude).' });
+        toast('Étude partagée.'); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    telecharger(nom, json, 'application/json');
+    toast('Fichier de l’étude téléchargé : envoyez-le sur l’autre appareil puis importez-le dans Affaires.');
+  }
+  function importerAffaire(obj) {
+    const a = obj.affaire;
+    if (!a || !a.id || !a.data || !M[a.type]) { toast('Ce fichier d’étude est incomplet.', 'ko'); return; }
+    const ex = db.affaires.find((x) => x.id === a.id || x.ref === a.ref);
+    const fusion = () => {
+      if (ex) {
+        db.affaires.splice(db.affaires.indexOf(ex), 1);
+        db.visites = db.visites.filter((v) => v.affaireId !== ex.id);
+        db.versions = db.versions.filter((v) => v.affaireId !== ex.id);
+        db.journal.forEach((j) => { if (j.affaireId === ex.id) j.affaireId = a.id; });
+      }
+      db.affaires.push(a);
+      db.visites.push(...(obj.visites || []));
+      db.versions.push(...(obj.versions || []));
+      const vus = new Set(db.journal.map((j) => j.id));
+      (obj.journal || []).forEach((j) => { if (!vus.has(j.id)) db.journal.push(j); });
+      db.journal.sort((x, y) => (x.at < y.at ? -1 : 1));
+      Object.assign(db.photos, obj.photos || {});
+      journal(a.id, 'Étude importée sur cet appareil');
+      persist(); toast('Étude ' + a.ref + ' importée.');
+      setTimeout(() => go(lien('affaire', [a.id])), 0);
+    };
+    if (ex) confirmer('Remplacer l’étude', 'L’affaire ' + esc(a.ref) + ' existe déjà sur cet appareil' + (ex.modifieLe ? ' (modifiée le ' + U.frStamp(ex.modifieLe) + ')' : '') + '. Elle sera remplacée par la version reçue' + (a.modifieLe ? ', modifiée le ' + U.frStamp(a.modifieLe) : '') + '.', 'Remplacer par la version reçue', fusion);
+    else { fusion(); render(); }
+  }
+  function imageLogo(file) {
+    return new Promise((res, rej) => {
+      const rd = new FileReader();
+      rd.onerror = rej;
+      rd.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => { const k = Math.min(1, 600 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/png')); }; img.src = rd.result; };
+      rd.readAsDataURL(file);
+    });
+  }
+
   /* =====================================================================
      RENDU ET ÉVÉNEMENTS
      ===================================================================== */
@@ -995,6 +1062,7 @@
     try { html = (VUES[r.name] || vAgenda)(r); }
     catch (e) { console.error(e); html = '<div class="page">' + tete('Une erreur est survenue', 'Rechargez la page. Si le problème persiste, exportez vos données depuis votre profil.', btnLien('Retour à l’agenda', '#/agenda', 'secondaire')) + '</div>'; }
     app.innerHTML = shell(r, html);
+    if (S.annot) S.annot.ajuster(app);
     document.title = (TITRES[r.name] || 'Agenda') + ' · SONDE by Astridsen';
   }
   function renderKeep() {
@@ -1061,12 +1129,31 @@
     if (act === 'exporter') { S.store.flush(); telecharger('sonde-sauvegarde-' + U.today() + '.json', JSON.stringify(db), 'application/json'); toast('Sauvegarde exportée.'); return; }
     if (act === 'reinit') { confirmer('Remettre la démo à zéro', 'Toutes les affaires, visites, études et photos de cet appareil seront remplacées par le jeu de démonstration.', 'Tout remettre à zéro', () => { db = S.store.reset(); toast('Démo remise à zéro.'); }, true); return; }
 
+    if (act === 'partager') { partager(aff(b.dataset.affaire)); return; }
+    if (act === 'delLogo') { delete db.reglages[b.dataset.k]; persist(); render(); return; }
+
     /* Actions de saisie */
     if (!saisieCtx) return;
     const ctx = saisieCtx.ctx, m = modele(saisieCtx.a);
     if (!canSaisir(saisieCtx.a)) return;
     if (act === 'step') { const v = Number(getP(ctx, b.dataset.path)) + Number(b.dataset.d); setP(ctx, b.dataset.path, Math.max(0, v)); persist(); renderKeep(); return; }
     if (act === 'set') { setP(ctx, b.dataset.path, b.dataset.v); persist(); renderKeep(); return; }
+    if (act === 'annoter') {
+      const o = getP(ctx, b.dataset.path), a = saisieCtx.a, schema = !!b.dataset.schema || !o.photo;
+      S.annot.ouvrir({
+        titre: b.dataset.titre || 'Annoter', src: o.photo ? db.photos[o.photo] : null, ratio: o.ratio, annots: o.annots, schema: schema,
+        onSave: (res) => { o.annots = res; journal(a.id, (schema ? 'Schéma dessiné' : 'Photo annotée') + (b.dataset.titre ? ' (' + b.dataset.titre + ')' : '')); persist(); renderKeep(); toast('Annotations enregistrées.'); }
+      });
+      return;
+    }
+    if (act === 'signer') {
+      const k = b.dataset.k, a = saisieCtx.a, lib = b.dataset.lib;
+      S.annot.signer({
+        titre: 'Signature, ' + lib, nom: k === 'be' ? me.prenom + ' ' + me.nom : '',
+        onSave: (url, nom) => { ctx.d.signatures[k] = { img: url, nom: nom, at: U.now() }; journal(a.id, 'Signature ajoutée (' + lib + (nom ? ', ' + nom : '') + ')'); persist(); renderKeep(); toast('Signature enregistrée.'); }
+      });
+      return;
+    }
     if (act === 'delPhoto') {
       const l = ctx.d.photos[b.dataset.rep] || []; const i = l.indexOf(b.dataset.id);
       if (i >= 0) l.splice(i, 1);
@@ -1099,17 +1186,36 @@
     if (t.dataset && t.dataset.act === 'importer' && t.files && t.files[0]) {
       const rd = new FileReader();
       rd.onload = () => {
-        try { db = S.store.importer(JSON.parse(rd.result)); me = user(me.id) || db.users[0]; render(); toast('Sauvegarde importée.'); }
-        catch (err) { toast(err.message || 'Import impossible.', 'ko'); }
+        try {
+          const obj = JSON.parse(rd.result);
+          if (obj && obj.type === 'sonde-affaire') { importerAffaire(obj); return; }
+          db = S.store.importer(obj); me = user(me.id) || db.users[0]; render(); toast('Sauvegarde importée.');
+        } catch (err) { toast(err.message && err.message.indexOf('JSON') < 0 ? err.message : 'Ce fichier n’est pas une étude ou une sauvegarde SONDE.', 'ko'); }
+        t.value = '';
       };
       rd.readAsText(t.files[0]);
       return;
     }
+    if (t.dataset && t.dataset.logo && t.files && t.files[0]) {
+      imageLogo(t.files[0]).then((url) => { db.reglages = db.reglages || {}; db.reglages[t.dataset.logo] = url; persist(); render(); toast('Logo enregistré.'); }).catch(() => toast('Image illisible.', 'ko'));
+      return;
+    }
     if (!saisieCtx || !canSaisir(saisieCtx.a)) return;
+    if (t.dataset && t.dataset.photo && t.files && t.files[0]) {
+      const ctx = saisieCtx.ctx, path = t.dataset.path, mode = t.dataset.photo, a = saisieCtx.a;
+      toast('Préparation de la photo…');
+      compresser(t.files[0], 1600).then((res) => {
+        const id = U.uid('ph'); db.photos[id] = res.url;
+        if (mode === 'set') { const o = getP(ctx, path); o.photo = id; o.ratio = res.ratio; o.annots = o.annots || []; }
+        else getP(ctx, path).push({ photo: id, ratio: res.ratio, lieu: '', annots: [] });
+        journal(a.id, 'Photo ajoutée'); persist(); renderKeep(); toast('Photo ajoutée. Touchez « Annoter » pour dessiner dessus.');
+      }).catch((err) => toast('Photo non ajoutée : ' + err.message, 'ko'));
+      return;
+    }
     if (t.dataset && t.dataset.rep && t.files && t.files.length) {
       const rep = t.dataset.rep, d = saisieCtx.ctx.d, a = saisieCtx.a;
       Promise.all(Array.from(t.files).map(compresser)).then((urls) => {
-        urls.forEach((u) => { const id = U.uid('ph'); db.photos[id] = u; (d.photos[rep] = d.photos[rep] || []).push(id); });
+        urls.forEach((u) => { const id = U.uid('ph'); db.photos[id] = u.url; (d.photos[rep] = d.photos[rep] || []).push(id); });
         journal(a.id, U.plural(urls.length, 'photo') + ' ajoutée' + (urls.length > 1 ? 's' : '') + ' (' + rep + ')');
         persist(); renderKeep(); toast(U.plural(urls.length, 'photo') + ' ajoutée' + (urls.length > 1 ? 's' : '') + ' au repère ' + rep + '.');
       }).catch((err) => toast('Photo non ajoutée : ' + err.message, 'ko'));
@@ -1134,7 +1240,8 @@
   /* Démarrage */
   const uid0 = S.store.getUser();
   me = uid0 ? user(uid0) : null;
-  render();
+  app.innerHTML = '<p class="chargement">Chargement de SONDE…</p>';
+  S.store.pret(db).then(render, render);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

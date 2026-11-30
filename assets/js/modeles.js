@@ -369,7 +369,204 @@
     }
   };
 
-  SONDE.modeles = { REA, COL };
+
+  /* =====================================================================
+     Étude raccordement / augmentation de puissance (format Visio Enedis)
+     ===================================================================== */
+  const ETATP = { existant: 'EXISTANT', projete: 'PROJETÉ' };
+  const vignette = (o, cls, extras) => SONDE.annot.svg(o.annots, o.ratio, o.photo ? SONDE.photoURL(o.photo) : null, cls, extras);
+  const lieu = (txt) => (txt ? [{ t: 'texte', x: 0, y: 0, txt: txt, c: '#111111', g: true, fs: 30 }] : []);
+  const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
+  const ajoutPhoto = (mode, path, label) => '<label class="ph-ajout large">' + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>' +
+    '<span>' + label + '</span><input type="file" accept="image/*" data-photo="' + mode + '" data-path="' + path + '" aria-label="' + esc(label) + '"></label>';
+
+  const RAC = {
+    code: 'RAC', nom: 'Étude raccordement', long: 'Raccordement, augmentation de puissance', court: 'Raccordement',
+    sectionsCompletes: true,
+    sections: [
+      { id: 'garde', titre: 'Page de garde', resume: (ctx) => [ctx.d.version, ctx.d.lot, 'CM ' + (ctx.d.cm || '—')].filter(Boolean).join(', ') },
+      { id: 'couverture', titre: 'Photo de façade et demande', resume: (ctx) => ctx.d.demande || 'Demande client à préciser' },
+      { id: 'planches', titre: 'Planches photos', resume: (ctx, K) => K.nEx + ' existant, ' + K.nPr + ' projeté, ' + U.plural(K.photoCount, 'photo') },
+      { id: 'travaux', titre: 'Travaux client et Enedis', resume: (ctx) => ctx.d.travauxClient.length + ' client, ' + ctx.d.travauxEnedis.length + ' Enedis' },
+      { id: 'schemas', titre: 'Schémas existant et projeté', resume: (ctx) => U.plural(ctx.d.schemas.length, 'schéma') },
+      { id: 'materiel', titre: 'Sortie matériel', resume: (ctx, K) => U.plural(K.nArticles, 'article') },
+      { id: 'signatures', titre: 'Signatures', resume: (ctx) => ['enedis', 'syndic', 'be'].filter((k) => ctx.d.signatures[k]).length + ' sur 3' }
+    ],
+    chiffres(ctx, K) { return [[String(K.nPlanches), 'planches photos'], [String(K.photoCount), 'photos annotées'], [String(K.nArticles), 'articles en sortie']]; },
+    taille(a) { return a.data.demande || 'Raccordement'; },
+    nbPhotos(d) { return (d.couverture.photo ? 1 : 0) + U.sum(d.planches, (p) => p.vues.filter((v) => v.photo).length); },
+
+    calc(ctx) {
+      const a = ctx.a, d = ctx.d, checks = [];
+      const vues = [].concat(...d.planches.map((p) => p.vues));
+      const nEx = d.planches.filter((p) => p.etat === 'existant').length, nPr = d.planches.filter((p) => p.etat === 'projete').length;
+      const photoCount = (d.couverture.photo ? 1 : 0) + vues.filter((v) => v.photo).length;
+      const nArticles = d.materiel.q.filter((x) => Number(x) > 0).length + d.materiel.extra.filter((x) => Number(x.q) > 0).length;
+      if (!String(a.ref || '').trim()) checks.push({ lvl: 'err', sec: 'garde', txt: 'Numéro d’affaire Enedis à renseigner' });
+      if (!String(a.adresse || '').trim()) checks.push({ lvl: 'err', sec: 'garde', txt: 'Adresse du chantier à renseigner' });
+      if (a.ref && a.adresse) checks.push({ lvl: 'ok', sec: 'garde', txt: 'Dossier ' + a.ref + ', ' + a.adresse + ' ' + a.ville });
+      checks.push(d.couverture.photo ? { lvl: 'ok', sec: 'couverture', txt: 'Photo de façade en couverture' } : { lvl: 'warn', sec: 'couverture', txt: 'Ajouter la photo de façade de la couverture' });
+      if (!String(d.demande || '').trim()) checks.push({ lvl: 'warn', sec: 'couverture', txt: 'Préciser la demande client' });
+      if (!nEx || !nPr) checks.push({ lvl: 'warn', sec: 'planches', txt: 'Prévoir au moins une planche existant et une planche projeté' });
+      const sansPhoto = vues.filter((v) => !v.photo).length, sansLieu = vues.filter((v) => v.photo && !String(v.lieu || '').trim()).length;
+      if (sansPhoto) checks.push({ lvl: 'warn', sec: 'planches', txt: U.plural(sansPhoto, 'emplacement') + ' sans photo' });
+      if (sansLieu) checks.push({ lvl: 'warn', sec: 'planches', txt: U.plural(sansLieu, 'photo') + ' sans emplacement (ex. RDC : Hall d’entrée)' });
+      if (nEx && nPr && !sansPhoto && !sansLieu) checks.push({ lvl: 'ok', sec: 'planches', txt: U.plural(d.planches.length, 'planche') + ', ' + U.plural(vues.length, 'photo') + ' légendée' + (vues.length > 1 ? 's' : '') });
+      checks.push(d.travauxClient.length || d.travauxEnedis.length ? { lvl: 'ok', sec: 'travaux', txt: d.travauxClient.length + ' travaux client, ' + d.travauxEnedis.length + ' travaux Enedis' } : { lvl: 'warn', sec: 'travaux', txt: 'Lister les travaux client et Enedis' });
+      const vides = d.schemas.filter((x) => !x.annots.length).length;
+      checks.push(vides ? { lvl: 'warn', sec: 'schemas', txt: U.plural(vides, 'schéma') + ' à dessiner' } : { lvl: 'ok', sec: 'schemas', txt: 'Schémas existant et projeté dessinés' });
+      checks.push(nArticles ? { lvl: 'ok', sec: 'materiel', txt: U.plural(nArticles, 'article') + ' en sortie matériel' } : { lvl: 'warn', sec: 'materiel', txt: 'Renseigner les quantités de la sortie matériel' });
+      checks.push(d.signatures.be ? { lvl: 'ok', sec: 'signatures', txt: 'Signée par le bureau d’études' } : { lvl: 'warn', sec: 'signatures', txt: 'Signature du bureau d’études à apposer' });
+      return bilan({ checks, nEx, nPr, photoCount, nArticles, nPlanches: d.planches.length, reperes: [], missing: [] });
+    },
+
+    vues: {
+      garde(ctx, K, H) {
+        const d = ctx.d, I = d.intervenants;
+        const inter = (k, lib) => '<section class="panneau pad"><h3>' + lib + '</h3>' + H.area('d.intervenants.' + k + '.org', 'Organisme et adresse') + H.area('d.intervenants.' + k + '.contact', 'Contact (nom, téléphone, courriel)') + '</section>';
+        return '<section class="panneau pad">' + H.text('d.titre', 'Titre de l’étude') + '<div class="cols-form">' + H.text('d.version', 'Version') + H.text('d.lot', 'Lot') + '</div>' + H.text('d.dateEdition', 'Date d’édition', 'date') + '</section>' +
+          '<h3 class="sous-titre">Identification du dossier</h3><section class="panneau pad">' + H.text('a.ref', 'Numéro d’affaire Enedis') + H.text('a.adresse', 'Adresse du chantier') + H.text('a.ville', 'Code postal et ville') +
+          '<div class="cols-form">' + H.text('d.cm', 'Numéro de CM') + H.text('d.escalier', 'Escalier') + '</div>' + H.text('d.accesMoyen', 'Moyen d’accès') + '</section>' +
+          '<h3 class="sous-titre">Intervenants</h3><div class="cols">' + inter('moa', 'Maître d’ouvrage') + inter('be', 'Bureau d’études') + inter('syndic', 'Syndic') + inter('client', 'Client') + '</div>' +
+          '<section class="panneau pad">' + H.area('d.intervenants.autres', 'Autres interlocuteurs') + '</section>';
+      },
+      couverture(ctx, K, H) {
+        const c = ctx.d.couverture;
+        return '<section class="panneau pad"><div class="ligne"><strong>Photo de façade</strong><span class="small">Couverture de l’étude</span></div>' +
+          (c.photo ? '<div class="vue-ph">' + vignette(c) + '</div><div class="rang-btn"><button type="button" class="btn secondaire" data-act="annoter" data-path="d.couverture" data-titre="Photo de façade">Annoter</button>' +
+            ajoutPhoto('set', 'd.couverture', 'Remplacer la photo') + '</div>' : ajoutPhoto('set', 'd.couverture', 'Prendre ou choisir la photo de façade')) + '</section>' +
+          '<section class="panneau pad">' + H.area('d.demande', 'Demande client', 'Exemple : passage de C5 triphasé en C4 400A') + '</section>';
+      },
+      planches(ctx, K, H) {
+        const d = ctx.d;
+        let h = '<p class="small">Une planche = une page paysage du document, avec une ou deux photos. Dupliquez une planche existant pour dessiner le projeté sur les mêmes photos.</p>';
+        d.planches.forEach((p, i) => {
+          const base = 'd.planches.' + i;
+          h += '<section class="panneau planche"><div class="planche-tete"><span class="n">' + (i + 1) + '</span>' + H.seg(base + '.etat', [['existant', 'Existant'], ['projete', 'Projeté']]) +
+            '<div class="planche-act"><button type="button" class="btn icone discret" data-act="monterPl" data-i="' + i + '" aria-label="Monter la planche ' + (i + 1) + '"' + (i ? '' : ' disabled') + '>↑</button>' +
+            '<button type="button" class="btn icone discret" data-act="descendrePl" data-i="' + i + '" aria-label="Descendre la planche ' + (i + 1) + '"' + (i < d.planches.length - 1 ? '' : ' disabled') + '>↓</button></div></div>' +
+            '<div class="pad pile-form">' + H.text(base + '.bandeau', 'Bandeau d’alerte (facultatif, ex. Consignation au poste)') +
+            '<div class="vues">' + p.vues.map((v, j) => '<div class="vue"><div class="vue-ph">' + (v.photo ? vignette(v) : '<span class="ph-manque">Pas de photo</span>') + '</div>' +
+              H.text(base + '.vues.' + j + '.lieu', 'Emplacement (ex. RDC : Hall d’entrée)') +
+              '<div class="rang-btn"><button type="button" class="btn primaire petit" data-act="annoter" data-path="' + base + '.vues.' + j + '" data-titre="' + esc(v.lieu || 'Photo ' + (j + 1)) + '">Annoter</button>' +
+              '<button type="button" class="btn discret petit danger" data-act="delVue" data-i="' + i + '" data-j="' + j + '">Retirer</button></div></div>').join('') +
+            (p.vues.length < 2 ? '<div class="vue">' + ajoutPhoto('add', base + '.vues', p.vues.length ? 'Ajouter une 2e photo' : 'Ajouter une photo') + '</div>' : '') + '</div>' +
+            '<div class="rang-btn">' + (p.etat === 'existant' ? '<button type="button" class="btn secondaire petit" data-act="dupPl" data-i="' + i + '">Dupliquer en projeté</button>' : '<button type="button" class="btn secondaire petit" data-act="dupPl" data-i="' + i + '">Dupliquer</button>') +
+            '<button type="button" class="btn discret petit danger" data-act="delPl" data-i="' + i + '">Supprimer la planche</button></div></div></section>';
+        });
+        return h + '<div class="rang-btn"><button type="button" class="btn secondaire" data-act="addPl" data-etat="existant">Ajouter une planche existant</button><button type="button" class="btn secondaire" data-act="addPl" data-etat="projete">Ajouter une planche projeté</button></div>';
+      },
+      travaux(ctx, K, H) {
+        const liste = (k, titre) => '<h3 class="sous-titre">' + titre + '</h3><section class="panneau pad">' +
+          (k === 'travauxEnedis' ? H.text('d.travauxEnedisIntro', 'Précision (facultatif)') : '') +
+          ctx.d[k].map((l, i) => '<div class="ligne-travaux"><label class="vh" for="' + 'f-d-' + k + '-' + i + '-txt">Ligne ' + (i + 1) + '</label><input class="saisie" id="f-d-' + k + '-' + i + '-txt" value="' + esc(l.txt) + '" data-bind="d.' + k + '.' + i + '.txt">' +
+            '<label class="case-mini"><input type="checkbox" data-bind="d.' + k + '.' + i + '.rouge" data-type="bool"' + (l.rouge ? ' checked' : '') + '> En rouge</label>' +
+            '<button type="button" class="btn icone discret danger" data-act="delLigne" data-liste="' + k + '" data-i="' + i + '" aria-label="Supprimer la ligne ' + (i + 1) + '">✕</button></div>').join('') +
+          '<button type="button" class="lien" data-act="addLigne" data-liste="' + k + '">Ajouter une ligne</button></section>';
+        return liste('travauxClient', 'Travaux client') + liste('travauxEnedis', 'Travaux Enedis');
+      },
+      schemas(ctx, K, H) {
+        let h = '<p class="small">Dessinez les schémas avec les symboles (S35, SPCM, CCPC, Linky, ECP, C4…) et des lignes : bleu pour l’existant, rouge pour le projeté.</p><div class="cols">';
+        ctx.d.schemas.forEach((s, i) => {
+          h += '<section class="panneau pad"><div class="ligne">' + H.seg('d.schemas.' + i + '.etat', [['existant', 'Existant'], ['projete', 'Projeté']]) + '</div>' +
+            '<div class="vue-ph schema">' + vignette(s) + '</div><div class="rang-btn"><button type="button" class="btn primaire petit" data-act="annoter" data-schema="1" data-path="d.schemas.' + i + '" data-titre="Schéma ' + (s.etat === 'existant' ? 'existant' : 'projeté') + '">Dessiner</button>' +
+            '<button type="button" class="btn secondaire petit" data-act="dupSc" data-i="' + i + '">Dupliquer</button><button type="button" class="btn discret petit danger" data-act="delSc" data-i="' + i + '">Supprimer</button></div></section>';
+        });
+        return h + '</div><button type="button" class="btn secondaire" data-act="addSc">Ajouter un schéma</button>';
+      },
+      materiel(ctx, K, H) {
+        const d = ctx.d, M = SONDE.MATERIEL_RAC;
+        return '<section class="panneau">' + H.toggle('d.materiel.tout', 'Imprimer la liste complète (sinon seulement les articles utilisés)') + '</section>' +
+          '<section class="panneau materiel">' + M.map((m, k) => '<label class="mat-ligne" for="f-d-materiel-q-' + k + '"><span><b>' + esc(m[1]) + '</b><small>' + esc(m[0] || 'Sans code') + '</small></span>' +
+            '<input class="saisie num" id="f-d-materiel-q-' + k + '" type="number" inputmode="numeric" min="0" step="1" value="' + (d.materiel.q[k] || '') + '" placeholder="0" data-bind="d.materiel.q.' + k + '" data-type="num"></label>').join('') + '</section>' +
+          '<h3 class="sous-titre">Autres articles</h3><section class="panneau pad">' + d.materiel.extra.map((x, i) => '<div class="ligne-travaux">' +
+            '<input class="saisie code" aria-label="Code" placeholder="Code" value="' + esc(x.code) + '" data-bind="d.materiel.extra.' + i + '.code">' +
+            '<input class="saisie" aria-label="Désignation" placeholder="Désignation" value="' + esc(x.des) + '" data-bind="d.materiel.extra.' + i + '.des">' +
+            '<input class="saisie num" aria-label="Quantité" type="number" min="0" value="' + esc(x.q) + '" data-bind="d.materiel.extra.' + i + '.q" data-type="num">' +
+            '<button type="button" class="btn icone discret danger" data-act="delArt" data-i="' + i + '" aria-label="Supprimer l’article">✕</button></div>').join('') +
+          '<button type="button" class="lien" data-act="addArt">Ajouter un article</button></section>';
+      },
+      signatures(ctx, K, H) {
+        const d = ctx.d;
+        const bloc = (k, lib) => {
+          const s = d.signatures[k];
+          return '<section class="panneau pad"><div class="ligne"><strong>' + lib + '</strong>' + (s ? '<span class="tag t-ok">Signé</span>' : '<span class="tag t-neutre">À signer</span>') + '</div>' +
+            (s ? '<img class="sign-img" src="' + s.img + '" alt="Signature ' + esc(lib) + '"><p class="small">' + esc(s.nom || '') + ', le ' + U.frStamp(s.at) + '</p>' : '') +
+            '<div class="rang-btn"><button type="button" class="btn ' + (s ? 'secondaire' : 'primaire') + ' petit" data-act="signer" data-k="' + k + '" data-lib="' + esc(lib) + '">' + (s ? 'Signer à nouveau' : 'Signer') + '</button>' +
+            (s ? '<button type="button" class="btn discret petit danger" data-act="delSign" data-k="' + k + '">Effacer</button>' : '') + '</div></section>';
+        };
+        return '<p class="small">Faites signer sur l’écran du téléphone. La mention « Lu et approuvé » figure sur le document.</p><div class="cols">' +
+          bloc('enedis', 'ENEDIS') + bloc('syndic', 'Syndicat des copropriétaires') + bloc('be', 'Bureau d’études') + '</div>' +
+          '<section class="panneau pad">' + H.text('d.signatures.dateTravaux', 'Date souhaitée de travaux (moins de 3 mois)', 'date') + '</section>';
+      }
+    },
+
+    actions: {
+      addPl(ctx, el) { ctx.d.planches.push({ id: U.uid('pl'), etat: el.dataset.etat, bandeau: '', vues: [] }); },
+      delPl(ctx, el) { if (window.confirm('Supprimer cette planche et ses annotations ?')) ctx.d.planches.splice(Number(el.dataset.i), 1); },
+      dupPl(ctx, el) { const p = U.clone(ctx.d.planches[Number(el.dataset.i)]); p.id = U.uid('pl'); if (p.etat === 'existant') { p.etat = 'projete'; p.vues.forEach((v) => { v.annots = []; }); } ctx.d.planches.splice(Number(el.dataset.i) + 1, 0, p); },
+      monterPl(ctx, el) { const i = Number(el.dataset.i), L = ctx.d.planches; if (i > 0) L.splice(i - 1, 0, L.splice(i, 1)[0]); },
+      descendrePl(ctx, el) { const i = Number(el.dataset.i), L = ctx.d.planches; if (i < L.length - 1) L.splice(i + 1, 0, L.splice(i, 1)[0]); },
+      delVue(ctx, el) { if (window.confirm('Retirer cette photo et ses annotations ?')) ctx.d.planches[Number(el.dataset.i)].vues.splice(Number(el.dataset.j), 1); },
+      addLigne(ctx, el) { ctx.d[el.dataset.liste].push({ txt: '', rouge: false }); },
+      delLigne(ctx, el) { ctx.d[el.dataset.liste].splice(Number(el.dataset.i), 1); },
+      addSc(ctx) { ctx.d.schemas.push({ id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: [] }); },
+      dupSc(ctx, el) { const s = U.clone(ctx.d.schemas[Number(el.dataset.i)]); s.id = U.uid('sc'); s.etat = 'projete'; ctx.d.schemas.splice(Number(el.dataset.i) + 1, 0, s); },
+      delSc(ctx, el) { if (window.confirm('Supprimer ce schéma ?')) ctx.d.schemas.splice(Number(el.dataset.i), 1); },
+      addArt(ctx) { ctx.d.materiel.extra.push({ code: '', des: '', q: 1 }); },
+      delArt(ctx, el) { ctx.d.materiel.extra.splice(Number(el.dataset.i), 1); },
+      delSign(ctx, el) { ctx.d.signatures[el.dataset.k] = null; }
+    },
+
+    doc(ctx, K, meta) {
+      const a = ctx.a, d = ctx.d, I = d.intervenants, R = SONDE.reglages ? SONDE.reglages() : {};
+      const pied = 'Visio-' + esc(a.ref) + ' ' + esc(a.adresse) + ' ' + esc((a.ville || '').replace(/^\d{5}\s*/, ''));
+      const page = (orient, inner, cls) => '<section class="feuille ' + orient + (cls ? ' ' + cls : '') + '"><div class="f-corps">' + inner + '</div><footer class="f-pied"><span>' + pied + '</span><span class="f-num"></span></footer></section>';
+      const etat = (e) => '<div class="f-etat">' + ETATP[e] + '</div>';
+      const logo = (img, txt) => img ? '<img src="' + img + '" alt="">' : '<span>' + esc(String(txt || '').split('\n')[0]) + '</span>';
+      const sign = (k, lib, sous) => { const s = d.signatures[k]; return '<td><b>' + lib + '</b><small>' + sous + '</small>' + (s ? '<img src="' + s.img + '" alt="Signature"><small>' + esc(s.nom || '') + '</small>' : '') + '</td>'; };
+      const pages = [];
+      pages.push(page('portrait',
+        '<div class="g-logos"><div class="g-logo">' + logo(R.logoG, I.moa.org) + '</div><div class="g-logo d">' + logo(R.logoD, I.be.org) + '</div></div>' +
+        '<h2 class="g-titre">' + esc(d.titre) + '</h2>' +
+        '<table class="g-t"><tr class="g-h"><td>Version</td><td class="lot">' + esc(d.lot) + '</td><td>Date d’édition</td></tr><tr><td>' + esc(d.version) + '</td><td></td><td>' + U.frDate(d.dateEdition) + '</td></tr></table>' +
+        '<table class="g-t"><tr><th colspan="2">Identification du dossier</th></tr>' +
+        '<tr><td class="g-l">Numéro d’affaire ENEDIS</td><td>' + esc(a.ref) + '</td></tr><tr><td class="g-l">Adresse du chantier</td><td class="haut">' + esc(a.adresse) + ' ' + esc(a.ville) + '</td></tr>' +
+        '<tr><td class="g-l">Numéro de CM</td><td>' + esc(d.cm) + '</td></tr><tr><td class="g-l">Escalier</td><td>' + esc(d.escalier) + '</td></tr><tr><td class="g-l">Moyen d’accès</td><td>' + esc(d.accesMoyen) + '</td></tr></table>' +
+        '<table class="g-t inter"><tr><th colspan="3">Intervenants</th></tr>' +
+        [['moa', 'Maître d’ouvrage'], ['be', 'Bureau d’études'], ['syndic', 'Syndic'], ['client', 'Client']].map((x) => '<tr><td class="g-l">' + x[1] + '</td><td>' + nl(I[x[0]].org) + '</td><td>' + nl(I[x[0]].contact) + '</td></tr>').join('') +
+        '<tr><td class="g-l">Autres interlocuteurs</td><td colspan="2">' + nl(I.autres) + '</td></tr></table>' +
+        '<table class="g-t sign"><tr><th colspan="3">Signatures et cachets</th></tr><tr>' +
+        sign('enedis', 'ENEDIS', 'Précédé de la mention « Lu et approuvé »') +
+        sign('syndic', 'Syndicat des copropriétaires', 'Date souhaitée de travaux (moins de 3 mois) : ' + (d.signatures.dateTravaux ? U.frDate(d.signatures.dateTravaux) : '')) +
+        sign('be', 'Bureau d’études', 'Précédé de la mention « Lu et approuvé »') + '</tr></table>', 'garde'));
+      if (d.couverture.photo) {
+        const H = SONDE.annot.hauteur(d.couverture.ratio);
+        const caps = [{ t: 'cap', x: 500, y: 0, txt: a.ref + ' ' + a.adresse + '\n' + (a.ville || '').replace(/^\d{5}\s*/, ''), fs: 24 }];
+        if (d.demande) caps.push({ t: 'cap', x: 500, y: H - 30 - 2 * 24 * 1.22 - 2, txt: 'Demande client :\n' + d.demande, fs: 24 });
+        pages.push(page('paysage', etat('existant') + '<div class="f-photos un"><figure>' + vignette(d.couverture, '', caps) + '</figure></div>'));
+      }
+      d.planches.forEach((p) => {
+        if (!p.vues.length) return;
+        pages.push(page('paysage', '<div class="f-entete">' + (p.bandeau ? '<div class="f-bandeau">' + esc(p.bandeau) + '</div>' : '') + etat(p.etat) + '</div>' +
+          '<div class="f-photos' + (p.vues.length === 1 ? ' un' : '') + '">' + p.vues.map((v) => '<figure>' + (v.photo ? vignette(v, '', lieu(v.lieu)) : '<span class="ph-manque">Photo manquante</span>') + '</figure>').join('') + '</div>'));
+      });
+      if (d.travauxClient.length || d.travauxEnedis.length) {
+        const l = (x) => '<li' + (x.rouge ? ' class="rouge"' : '') + '>' + esc(x.txt) + '</li>';
+        pages.push(page('paysage', etat('projete') + '<div class="f-travaux">' +
+          (d.travauxClient.length ? '<h3>Travaux client :</h3><ul>' + d.travauxClient.map(l).join('') + '</ul>' : '') +
+          (d.travauxEnedis.length ? '<h3>Travaux Enedis :</h3>' + (d.travauxEnedisIntro ? '<p>(' + esc(d.travauxEnedisIntro) + ')</p>' : '') + '<ul>' + d.travauxEnedis.map(l).join('') + '</ul>' : '') + '</div>'));
+      }
+      d.schemas.forEach((s) => { if (s.annots.length) pages.push(page('paysage', etat(s.etat) + '<div class="f-date">' + U.frDate(d.dateEdition) + '</div><div class="f-schema">' + vignette(s) + '</div>')); });
+      const M = SONDE.MATERIEL_RAC;
+      const lignesM = M.map((m, k) => [m[0], m[1], Number(d.materiel.q[k]) || 0]).concat(d.materiel.extra.map((x) => [x.code, x.des, Number(x.q) || 0])).filter((x) => d.materiel.tout || x[2] > 0);
+      pages.push(page('portrait', '<h3 class="f-mat-titre">Sortie matériel</h3><table class="f-mat"><tr><th>Codes SERVAL</th><th>Désignation des articles</th><th>Quantités</th></tr>' +
+        lignesM.map((x) => '<tr><td class="c">' + esc(x[0]) + '</td><td>' + esc(x[1]) + '</td><td class="c q">' + (x[2] || '') + '</td></tr>').join('') + '</table>', 'flux'));
+      return '<div class="doc-rac">' + pages.join('') + '</div>';
+    }
+  };
+
+  SONDE.modeles = { REA, COL, RAC };
   SONDE.nPhotos = nPhotos;
   SONDE.DTA = DTA;
 })();

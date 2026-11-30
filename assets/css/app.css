@@ -580,6 +580,150 @@ dialog::backdrop { background: rgba(15, 35, 64, .5); }
   .ajout-case { opacity: .5; }
 }
 
+
+/* ---------- Étude raccordement : saisie ---------- */
+.chargement { padding: 60px 16px; text-align: center; color: var(--gris); }
+.pile-form { display: flex; flex-direction: column; gap: 12px; }
+.planche { overflow: hidden; }
+.planche-tete { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--ligne); background: var(--surface-2); flex-wrap: wrap; }
+.planche-tete .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--nuit); color: #fff; font-weight: 700; font-size: 13px; flex: none; }
+.planche-tete .seg { flex: 1; max-width: 260px; }
+.planche-act { margin-left: auto; display: flex; gap: 2px; }
+.vues { display: grid; gap: 14px; }
+.vue { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vue-ph { border-radius: 8px; overflow: hidden; background: #DDE3EA; border: 1px solid var(--ligne); }
+.vue-ph .annot-svg { display: block; width: 100%; height: auto; max-height: 62vh; }
+.vue-ph.schema { background: #fff; }
+.vue-ph .ph-manque { display: grid; place-items: center; height: 120px; color: var(--gris); font-size: 14px; }
+.ph-ajout.large { height: auto; min-height: 120px; padding: 16px; font-size: 15px; gap: 6px; text-align: center; }
+.ligne-travaux { display: flex; align-items: center; gap: 8px; }
+.ligne-travaux .saisie { flex: 1; min-width: 0; }
+.ligne-travaux .saisie.code { flex: 0 0 110px; }
+.ligne-travaux .saisie.num { flex: 0 0 76px; }
+.case-mini { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; color: var(--ko); font-weight: 600; }
+.case-mini input { width: 20px; height: 20px; accent-color: var(--ko); }
+.materiel { overflow: hidden; }
+.mat-ligne { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--ligne); }
+.mat-ligne:last-child { border-bottom: none; }
+.mat-ligne > span { display: flex; flex-direction: column; min-width: 0; }
+.mat-ligne b { font-weight: 500; font-size: 15px; }
+.mat-ligne small { color: var(--gris); font-size: 12.5px; }
+.mat-ligne .saisie.num { width: 80px; flex: none; }
+.sign-img { max-width: 280px; width: 100%; border: 1px solid var(--ligne); border-radius: 6px; background: #fff; }
+.logo-reglage { display: flex; flex-direction: column; gap: 8px; }
+.logo-reglage img { max-height: 64px; max-width: 220px; object-fit: contain; align-self: flex-start; background: #fff; border: 1px solid var(--ligne); border-radius: 6px; padding: 6px; }
+@media (min-width: 600px) { .vues { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Éditeur d'annotations ---------- */
+body.annot-ouvert { overflow: hidden; }
+.annot { position: fixed; inset: 0; z-index: 200; background: #0B1627; color: #fff; display: flex; flex-direction: column; }
+.annot-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
+.annot-tete b { font: 600 18px var(--f-titre); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.annot-b { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .28); background: transparent; color: #fff; font-weight: 600; font-size: 14.5px; cursor: pointer; flex: none; }
+.annot-b.ok { background: var(--signal); border-color: var(--signal); }
+.annot-b.danger { color: #FF9C93; border-color: rgba(255, 156, 147, .5); }
+.annot-b[disabled] { opacity: .35; cursor: default; }
+.annot-scene { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px; }
+#annot-svg { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+#annot-svg.outil-select { cursor: default; }
+#annot-svg.outil-select [data-i] { cursor: move; }
+#annot-svg .hit { pointer-events: stroke; }
+.annot-sel { fill: none; stroke: #22D3EE; stroke-width: 3; stroke-dasharray: 10 8; pointer-events: none; }
+.annot-outils { background: #0F2340; padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; }
+.annot-rang { display: flex; gap: 6px; overflow-x: auto; align-items: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.annot-rang::-webkit-scrollbar { display: none; }
+.annot-outil { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; padding: 6px 4px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: #C3CEDD; font-size: 11.5px; cursor: pointer; }
+.annot-outil[aria-pressed="true"], .annot-outil[aria-expanded="true"] { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .3); }
+.annot-coul { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 2px solid rgba(255, 255, 255, .4); cursor: pointer; }
+.annot-coul[aria-pressed="true"] { outline: 3px solid #fff; outline-offset: 2px; }
+.annot-ep { flex: none; width: 42px; height: 34px; border-radius: 8px; background: transparent; border: 1px solid rgba(255, 255, 255, .25); display: grid; place-items: center; cursor: pointer; }
+.annot-ep i { display: block; width: 22px; background: #fff; border-radius: 3px; }
+.annot-ep[aria-pressed="true"] { background: rgba(255, 255, 255, .16); border-color: #fff; }
+.annot-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .2); flex: none; margin: 0 4px; }
+.annot-puce { flex: none; padding: 8px 12px; border-radius: 999px; background: #fff; color: #111; border: none; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.annot-aide { font-size: 13px; color: #AFC0D6; margin: 0 4px; }
+.annot-saisie { position: absolute; inset: 0; background: rgba(5, 12, 24, .65); display: flex; align-items: flex-start; justify-content: center; padding: 70px 16px; }
+.annot-saisie form { background: #fff; color: var(--encre); border-radius: 12px; padding: 16px; width: min(520px, 100%); display: flex; flex-direction: column; gap: 12px; }
+.annot-saisie label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.annot-saisie textarea { width: 100%; font: 16px var(--f-texte); border: 1px solid var(--ligne-forte); border-radius: 8px; padding: 10px; resize: vertical; }
+.annot-saisie-b { display: flex; justify-content: flex-end; gap: 8px; }
+.annot-saisie .annot-b { color: var(--encre); border-color: var(--ligne-forte); }
+.annot-saisie .annot-b.ok { color: #fff; }
+.sign-zone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+.sign-zone p { color: #C3CEDD; }
+.sign-zone canvas { width: min(900px, 100%); aspect-ratio: 900 / 360; background: #fff; border-radius: 8px; touch-action: none; }
+.sign-nom { display: flex; flex-direction: column; gap: 4px; width: min(900px, 100%); font-weight: 600; font-size: 14px; }
+.sign-nom input { min-height: 44px; border-radius: 8px; border: none; padding: 0 12px; font-size: 16px; color: var(--encre); background: #fff; }
+.annot-rang[role="toolbar"] { flex-wrap: wrap; justify-content: center; }
+.annot-selact { justify-content: flex-end; font-size: 13.5px; color: #C3CEDD; }
+.annot-selact span { margin-right: auto; }
+
+/* ---------- Étude raccordement : document (pages A4) ---------- */
+.doc-rac { display: flex; flex-direction: column; gap: 18px; counter-reset: feuille; }
+.feuille { position: relative; background: #fff; color: #111; border: 1px solid var(--ligne); box-shadow: 0 1px 2px rgba(15, 35, 64, .05), 0 10px 28px rgba(15, 35, 64, .07); container-type: inline-size; counter-increment: feuille; overflow: hidden; font-family: Calibri, Carlito, "Barlow", Arial, sans-serif; }
+.feuille.paysage { aspect-ratio: 297 / 210; }
+.feuille.portrait { aspect-ratio: 210 / 297; }
+.feuille.flux { aspect-ratio: auto; }
+.f-corps { position: absolute; inset: 0; padding: 3.4cqw 4cqw 4.6cqw; display: flex; flex-direction: column; gap: 1.6cqw; }
+.flux .f-corps { position: static; padding-bottom: 8cqw; }
+.f-pied { position: absolute; left: 4cqw; right: 4cqw; bottom: 1.6cqw; display: flex; justify-content: center; gap: 3cqw; font-size: 1.05cqw; color: #333; }
+.portrait .f-pied { font-size: 1.45cqw; bottom: 2.4cqw; }
+.f-num::after { content: counter(feuille); }
+.f-etat { align-self: center; border: 1px solid #000; padding: .45cqw 4.5cqw; font-size: 1.3cqw; letter-spacing: .02em; }
+.f-entete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.f-entete .f-etat { grid-column: 2; }
+.f-bandeau { grid-column: 1; justify-self: center; background: #FFF200; border: .2cqw solid #E3262B; padding: .8cqw 2.4cqw; font-weight: 700; font-size: 1.3cqw; }
+.f-photos { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7cqw; padding: 0 1cqw; }
+.f-photos.un { grid-template-columns: minmax(0, 1fr); padding: 0 8cqw; }
+.f-photos figure { margin: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.f-photos .annot-svg, .f-schema .annot-svg { width: 100%; height: 100%; display: block; }
+.f-photos .ph-manque { display: grid; place-items: center; width: 100%; height: 100%; background: #F3F3F3; color: #B42318; font-size: 1.3cqw; }
+.f-schema { flex: 1; min-height: 0; }
+.f-date { position: absolute; right: 18cqw; top: 10cqw; font-size: 1.4cqw; }
+.f-travaux { align-self: center; width: 66%; margin-top: 2cqw; padding: 1.6cqw 3cqw 2.4cqw; background: radial-gradient(ellipse at center, #FFFFFF 0%, #CFDDF3 55%, #4F7FCB 100%); border: 1px solid #9FB3D6; text-align: center; font-size: 1.3cqw; line-height: 1.45; }
+.f-travaux h3 { font-size: 2cqw; font-weight: 700; margin: 1cqw 0 .8cqw; }
+.f-travaux p { margin: 0 0 .3cqw; }
+.f-travaux ul { list-style: none; margin: 0; padding: 0; }
+.f-travaux li::before { content: "- "; }
+.f-travaux li.rouge { color: #E3262B; font-weight: 700; }
+.garde .f-corps { padding: 5cqw 6.5cqw 7cqw; gap: 2.4cqw; font-size: 1.55cqw; }
+.g-logos { display: flex; justify-content: space-between; align-items: center; height: 9cqw; }
+.g-logo { height: 100%; display: flex; align-items: center; }
+.g-logo img { max-height: 100%; max-width: 32cqw; object-fit: contain; }
+.g-logo span { font: 700 4.2cqw/1 var(--f-titre); letter-spacing: .06em; color: #1F3864; }
+.g-logo.d span { font-size: 3.2cqw; color: var(--signal-fonce); }
+.g-titre { border: .35cqw solid #1F3864; color: #1F3864; text-align: center; font: 700 2.4cqw/1.2 Calibri, Carlito, Arial, sans-serif; padding: 1cqw; }
+.g-t { width: 100%; border-collapse: collapse; font-size: 1.45cqw; }
+.g-t td, .g-t th { border: 1px solid #222; padding: .7cqw .9cqw; text-align: center; vertical-align: middle; }
+.g-t th { background: #C9DAF0; font-weight: 700; font-size: 1.6cqw; padding: .4cqw; }
+.g-t .g-h td { background: #C9DAF0; }
+.g-t .g-h td.lot { background: #FFE699; font-family: Georgia, serif; }
+.g-t .g-l { background: #D9D9D9; width: 32%; }
+.g-t td.haut { height: 5cqw; }
+.g-t.inter td { height: 6cqw; }
+.g-t.sign td { width: 33.33%; height: 24cqw; vertical-align: top; }
+.g-t.sign b { display: block; font-weight: 500; font-size: 1.6cqw; }
+.g-t.sign small { display: block; font-style: italic; font-size: 1.05cqw; }
+.g-t.sign img { max-width: 90%; max-height: 14cqw; margin: 1cqw auto 0; display: block; }
+.f-mat-titre { font-size: 2cqw; font-weight: 700; margin: 0 0 .4cqw 6cqw; }
+.f-mat { width: 100%; border-collapse: collapse; font-size: 1.4cqw; font-family: Arial, sans-serif; }
+.f-mat th { background: #C9DAF0; border: 1px solid #222; padding: .4cqw .6cqw; }
+.f-mat td { border: 1px solid #222; padding: .25cqw .8cqw; }
+.f-mat td.c { text-align: center; }
+.f-mat td.q { font-size: 1.6cqw; }
+.flux .f-corps { padding: 5cqw 6cqw 8cqw; }
+
+@media print {
+  @page paysage { size: A4 landscape; margin: 0; }
+  @page portrait { size: A4 portrait; margin: 0; }
+  .doc-rac { display: block; }
+  .feuille { border: none; box-shadow: none; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .feuille.paysage { page: paysage; width: 297mm; height: 209mm; aspect-ratio: auto; }
+  .feuille.portrait { page: portrait; width: 210mm; height: 296mm; aspect-ratio: auto; }
+  .feuille.flux { height: auto; min-height: 296mm; overflow: visible; }
+  .annot { display: none !important; }
+}
+
 /* ---------- Impression : seul le document sort ---------- */
 @media print {
   @page { margin: 12mm; }

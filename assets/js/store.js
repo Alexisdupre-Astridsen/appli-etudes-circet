@@ -121,6 +121,125 @@
     };
   }
 
+
+  /* ---------- Étude raccordement / augmentation de puissance ---------- */
+  /* Catalogue « Sortie matériel » (codes SERVAL) */
+  const MATERIEL_RAC = [
+    ['6902428', 'DISTRIB 200A S35 NIV CCPI CPF'], ['', 'DISTRIB 200A S35 ARR CCPI CPF'], ['', 'DISTRIB 400A de niveau DEPAGNE'],
+    ['Hors marché, voir magasin Enedis', 'KIT Double 4 liaisons pour S35 400A'], ['6940524', 'CCPI ENS CCPI MONO 60A DIST S35 TYPE CPF'], ['6940525', 'CCPI ENS CCPI TRI 60A DIST S35 TYPE CPF'],
+    ['6902652', 'SPCM Protection maximum 200A'], ['6902653', 'SPCM Protection maximum 400A'], ['6940528', 'RALLONGE DI MONO 2M 2*16Cu'], ['6940529', 'RALLONGE DI TRI 2M 4*16Cu'],
+    ['6732910', 'Manchon de branchement démontable (Activité Avenant n°6)'], ['6981155', 'PAN TB 25X22 GP SH BL 2EBCP-AU'], ['6981220', 'PAN SYNT 25X55 BL TB+DB'],
+    ['', 'Platine d’adaptation pour compteur électromécanique'], ['6930061', 'DISJ \'S\' DIF SEL 250V B 15A-45A'], ['6930062', 'DISJ \'S\' DIF SEL 250V B 30A-60A'],
+    ['6930063', 'DISJ \'S\' DIF SEL 250V B 60A-90A'], ['6930066', 'DISJ \'S\' DIF SEL 440V T 10A-30A'], ['6930067', 'DISJ \'S\' DIF SEL 440V T 30A-60A'],
+    ['', 'LINKY MONO'], ['', 'LINKY TRI'], ['6943512', 'NEUTRE T00'], ['6943514', 'FUSIBLE 45A T00'], ['6943513', 'FUSIBLE 60A T00'], ['6943520', 'FUSIBLE 90A T00'],
+    ['6943450', 'NEUTRE SPCM T2 ENTRAXE 115'], ['6943009', 'FUSIBLE SPCM T2 ENTRAXE 115'], ['6943449', 'NEUTRE HPC 200A ENTRAXE 160'], ['6943413', 'FUSIBLE HPC 200A ENTRAXE 160'],
+    ['Hors marché, voir magasin Enedis', 'KIT RACCO RAC FONTE (4 barrettes / 6 intercalaires)'], ['Dépannage', 'Distri 300x400 400A 4D arrivée 240mm² + 3 départs 150mm²'],
+    ['Dépannage', 'Distri 300x400 400A 4D arrivée 240mm² + 2 départs 95mm²'], ['6902051', 'C400/P200/S20 + TLRPT + BOIT'], ['6902053', 'C400/P200/S20 + TELEREPORT + SOCLE'],
+    ['', 'CABLE 4x95² RO2V CU'], ['', 'CABLE 3x240² + 1x70² AR2V ALLU'], ['', 'CABLE 4x25² AR2V'], ['', 'Câble 2x25² AR2V'], ['', 'C4 type 4']
+  ];
+  SONDE.MATERIEL_RAC = MATERIEL_RAC;
+
+  /* Illustrations neutres pour la démonstration (pas de vraies photos de site) */
+  function svgURL(w, h, corps) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + corps +
+      '<text x="' + (w - 16) + '" y="' + (h - 16) + '" font-family="Arial" font-size="20" fill="#fff" fill-opacity=".85" text-anchor="end">Illustration de démonstration</text></svg>');
+  }
+  function fenetres(x0, y0, cols, rows, dx, dy, w, h, c) { let s = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) s += '<rect x="' + (x0 + i * dx) + '" y="' + (y0 + j * dy) + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; return s; }
+  const ILLUS = {
+    facade: () => svgURL(1000, 720, '<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DB6E2"/><stop offset="1" stop-color="#D9E6F2"/></linearGradient></defs><rect width="1000" height="720" fill="url(#c)"/>' +
+      '<rect x="60" y="150" width="330" height="330" fill="#E4D8C2"/>' + fenetres(85, 175, 5, 4, 62, 72, 34, 48, '#5E6E80') +
+      '<rect x="390" y="90" width="320" height="390" fill="#F0E9DC"/>' + fenetres(415, 115, 5, 5, 60, 70, 34, 46, '#6A7A8C') +
+      '<rect x="710" y="170" width="250" height="310" fill="#D8CAB2"/>' + fenetres(735, 195, 4, 4, 58, 68, 32, 44, '#5E6E80') +
+      '<rect x="60" y="480" width="900" height="80" fill="#4E5D6C"/><rect x="90" y="495" width="160" height="65" fill="#9FB4C6"/><rect x="470" y="490" width="70" height="70" fill="#6B4A2F"/><rect x="620" y="495" width="200" height="65" fill="#9FB4C6"/>' +
+      '<rect y="560" width="1000" height="160" fill="#55595E"/>' + [0, 1, 2, 3, 4].map((k) => '<rect x="' + (600 + k * 70) + '" y="590" width="40" height="120" fill="#E8E8E8" transform="skewX(-20)"/>').join('')),
+    hall: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#E8E0CF"/><rect x="0" y="0" width="150" height="1333" fill="#6E4C30"/><rect x="330" y="0" width="34" height="1333" fill="#6E4C30"/><rect x="820" y="0" width="34" height="1333" fill="#6E4C30"/>' +
+      '<rect x="400" y="210" width="180" height="260" rx="10" fill="#FAFAF6" stroke="#C9C4B8" stroke-width="4"/><rect x="600" y="200" width="95" height="150" fill="#C6E35A" stroke="#8FA53A" stroke-width="3"/>' +
+      '<rect x="400" y="500" width="180" height="200" rx="8" fill="#F7F6F1" stroke="#C9C4B8" stroke-width="4"/><rect x="590" y="500" width="180" height="200" rx="8" fill="#F7F6F1" stroke="#C9C4B8" stroke-width="4"/>' +
+      '<rect x="480" y="740" width="160" height="230" rx="10" fill="#DADAD4" stroke="#AFAFA8" stroke-width="4"/><rect x="545" y="970" width="30" height="363" fill="#C8C8C2"/><rect y="1180" width="1000" height="153" fill="#9A948A"/>'),
+    comptage: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#8C8071"/><rect x="80" y="0" width="840" height="1333" fill="#B6A892"/>' +
+      [0, 1, 2, 3, 4, 5].map((k) => '<path d="M' + (180 + k * 40) + ' 0 C ' + (200 + k * 40) + ' 200, ' + (260 + k * 30) + ' 260, ' + (300 + k * 25) + ' 420" stroke="#2D2D2D" stroke-width="10" fill="none"/>').join('') +
+      '<rect x="560" y="370" width="190" height="330" fill="#C6E35A" stroke="#8FA53A" stroke-width="4"/><rect x="600" y="420" width="110" height="60" fill="#E9F3C8"/><rect x="560" y="700" width="190" height="130" fill="#F2F2EE" stroke="#BBB" stroke-width="3"/>' +
+      '<rect x="180" y="620" width="300" height="200" fill="#F4F4F0" stroke="#BBB" stroke-width="3"/><rect y="1000" width="1000" height="333" fill="#7C7468"/>'),
+    soussol: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#D8D2C8"/><rect width="1000" height="330" fill="#9C958A"/>' +
+      '<rect x="0" y="250" width="1000" height="26" fill="#B07A4C"/><rect x="0" y="300" width="1000" height="18" fill="#7A7A7A"/><rect x="560" y="420" width="90" height="120" fill="#E6E6E2" stroke="#999" stroke-width="3"/>' +
+      '<rect y="1100" width="1000" height="233" fill="#A7A196"/><rect x="420" y="760" width="160" height="300" fill="#BDB6AA"/>')
+  };
+  function demoPhoto(db, nom) { const id = 'ph-demo-' + nom; if (db && !db.photos[id]) db.photos[id] = ILLUS[nom](); return id; }
+
+  function racData(o, db) {
+    const d = {
+      titre: 'ÉTUDE - Augmentation de puissance', version: 'V-01', lot: o.lot || '', dateEdition: U.today(),
+      cm: o.cm || '', escalier: '', accesMoyen: 'par le client', demande: o.demande || '',
+      intervenants: {
+        moa: { org: 'ENEDIS\nService Raccordement et Ingénierie', contact: '' },
+        be: { org: 'CIRCET\nBureau d’études', contact: '' },
+        syndic: { org: '', contact: '' }, client: { org: o.client || '', contact: '' }, autres: ''
+      },
+      couverture: { photo: null, ratio: 0.72, annots: [] },
+      planches: [{ id: U.uid('pl'), etat: 'existant', bandeau: '', vues: [] }, { id: U.uid('pl'), etat: 'projete', bandeau: '', vues: [] }],
+      travauxClient: [], travauxEnedisIntro: '', travauxEnedis: [],
+      schemas: [{ id: U.uid('sc'), etat: 'existant', ratio: 0.62, annots: [] }, { id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: [] }],
+      materiel: { q: MATERIEL_RAC.map(() => 0), extra: [], tout: true },
+      signatures: { enedis: null, syndic: null, be: null, dateTravaux: '' },
+      photos: {}, demoPhotos: {}
+    };
+    if (o.vierge) return d;
+    const B = '#1E88E5', R = '#E3262B', M = '#E0229B';
+    d.lot = 'LOT 5'; d.cm = '1D002'; d.demande = 'Passage de C5 triphasé en C4 400A';
+    d.intervenants.moa.contact = 'Chargé de projet raccordement';
+    d.intervenants.be.contact = 'Technicien d’études CIRCET';
+    d.couverture = { photo: demoPhoto(db, 'facade'), ratio: 0.72, annots: [] };
+    d.planches = [
+      { id: U.uid('pl'), etat: 'existant', bandeau: '', vues: [
+        { photo: demoPhoto(db, 'hall'), ratio: 1.333, lieu: 'RDC : Hall d’entrée', annots: [
+          { t: 'texte', x: 560, y: 90, txt: 'S35 + 1 triphasé client\net un autre triphasé', c: B }, { t: 'fleche', x1: 600, y1: 175, x2: 500, y2: 260, c: B, w: 6 },
+          { t: 'texte', x: 40, y: 780, txt: 'SPCM 200A', c: B }, { t: 'fleche', x1: 190, y1: 790, x2: 440, y2: 620, c: B, w: 6 },
+          { t: 'texte', x: 760, y: 760, txt: 'SPCM 400A', c: B }, { t: 'fleche', x1: 790, y1: 770, x2: 700, y2: 640, c: B, w: 6 },
+          { t: 'texte', x: 700, y: 1060, txt: 'CCPC', c: B }, { t: 'fleche', x1: 705, y1: 1070, x2: 620, y2: 920, c: B, w: 6 }] },
+        { photo: demoPhoto(db, 'comptage'), ratio: 1.333, lieu: 'RDC : Commerce', annots: [
+          { t: 'texte', x: 380, y: 920, txt: 'Comptage triphasé du client', c: B }, { t: 'fleche', x1: 600, y1: 920, x2: 650, y2: 720, c: B, w: 6 }] }] },
+      { id: U.uid('pl'), etat: 'projete', bandeau: 'Consignation au poste', vues: [
+        { photo: demoPhoto(db, 'hall'), ratio: 1.333, lieu: 'RDC : Hall d’entrée', annots: [
+          { t: 'texte', x: 30, y: 90, txt: 'On dépose le CCPI triphasé du\nclient avec le câble 4x16²/8m', c: R }, { t: 'fleche', x1: 300, y1: 170, x2: 420, y2: 260, c: R, w: 6 },
+          { t: 'croix', x1: 470, y1: 730, x2: 650, y2: 980, c: R, w: 8 },
+          { t: 'trait', c: R, w: 9, pts: [[590, 700], [590, 760], [600, 1000], [560, 1110], [420, 1150], [200, 1150], [130, 1150]] },
+          { t: 'repere', x: 130, y: 1150, n: 1, c: M },
+          { t: 'texte', x: 30, y: 560, txt: 'On dépose le câble existant et on pose\nun nouveau coffret ECP 3D Réseau', c: R }, { t: 'fleche', x1: 330, y1: 640, x2: 560, y2: 820, c: R, w: 6 },
+          { t: 'texte', x: 680, y: 1010, txt: 'On dépose le CCPC', c: R }] },
+        { photo: demoPhoto(db, 'comptage'), ratio: 1.333, lieu: 'RDC : Commerce', annots: [
+          { t: 'croix', x1: 550, y1: 360, x2: 760, y2: 840, c: R, w: 9 }, { t: 'texte', x: 300, y: 930, txt: 'On dépose le comptage triphasé', c: R }] }] },
+      { id: U.uid('pl'), etat: 'projete', bandeau: '', vues: [
+        { photo: demoPhoto(db, 'soussol'), ratio: 1.333, lieu: 'R-1 : Sous-sol commerce', annots: [
+          { t: 'trait', c: R, w: 9, pts: [[0, 360], [200, 380], [420, 430], [600, 470]] }, { t: 'repere', x: 600, y: 470, n: 2, c: M },
+          { t: 'boite', x1: 330, y1: 640, x2: 690, y2: 960, txt: 'C4 400A\ntype 4', f: '#F6D58E', c: '#333', w: 3 }, { t: 'ligne', x1: 600, y1: 470, x2: 600, y2: 640, c: R, w: 9 },
+          { t: 'texte', x: 300, y: 1160, txt: 'On pose un C4 400A type 4', c: R }] }] }
+    ];
+    d.travauxClient = [
+      { txt: 'Pose d’un coffret ECP 2D et d’un coffret ECP 3D Réseau', rouge: false },
+      { txt: 'Réalisation d’un percement de 110 mm en biais de l’intérieur du coffret ECP 3D Réseau à l’entrée de l’immeuble', rouge: false },
+      { txt: 'Réalisation d’un mur pour poser le coffret ECP 2D', rouge: false }
+    ];
+    d.travauxEnedisIntro = 'Travaux en deux parties : reprise de pied de colonne et travaux sur le C4';
+    d.travauxEnedis = [
+      { txt: 'Consignation à réaliser au poste', rouge: true }, { txt: 'Dépose du CCPI triphasé avec le câble 4x16² sur 8 m', rouge: false },
+      { txt: 'Dépose du comptage triphasé', rouge: false }, { txt: 'Dépose du CCPC', rouge: false }, { txt: 'Dépose du câble 3x150² + 1x70² sur 2 m', rouge: false },
+      { txt: 'Pose du câble AR2V 3x240² + 1x115² sur 12 m', rouge: false }, { txt: 'Pose d’un C4 400A type 4', rouge: false }
+    ];
+    const bx = (x1, y1, x2, y2, txt, f) => ({ t: 'boite', x1, y1, x2, y2, txt, f: f || '#fff', c: '#333', w: 3 });
+    const li = (x1, y1, x2, y2, c) => ({ t: 'ligne', x1, y1, x2, y2, c: c || B, w: 7 });
+    const lb = (x, y, txt) => ({ t: 'texte', x, y, txt, c: '#FFFFFF' });
+    const commun = [li(470, 20, 470, 190), li(610, 20, 610, 330), li(530, 250, 740, 250), li(740, 250, 740, 280), bx(410, 190, 530, 330, 'S35\nNIV'), bx(410, 330, 530, 450, 'SPCM'), bx(550, 330, 670, 450, 'SPCM'), bx(700, 280, 790, 370, 'Linky', '#B9E36B')];
+    d.schemas = [
+      { id: U.uid('sc'), etat: 'existant', ratio: 0.62, annots: commun.concat([li(410, 280, 190, 280), li(190, 280, 190, 320), bx(150, 320, 230, 420, 'Linky', '#B9E36B'), lb(220, 236, 'RO2V 4x16²/8m'),
+        bx(560, 450, 660, 520, 'CCPC\nSYNTH'), li(610, 520, 610, 570), li(610, 570, 200, 570), lb(230, 580, 'Ar2v 3x150² + 1x70²/2m')]) },
+      { id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: commun.concat([li(610, 450, 610, 570, R), li(610, 570, 190, 570, R), li(190, 570, 190, 530, R), bx(140, 430, 240, 530, 'ECP3D\nRéseau'), lb(280, 580, 'Ar2v 3x240² + 1x115²/5m'),
+        bx(820, 150, 940, 250, 'C4\n400A', '#F6D58E'), li(880, 250, 880, 330, R), li(880, 330, 960, 330, R), li(960, 330, 960, 470, R), bx(900, 470, 980, 580, 'ECP\n2D'), lb(700, 90, 'Ar2v 3x240² + 1x115²/7m')]) }
+    ];
+    const q = d.materiel.q;
+    MATERIEL_RAC.forEach((m, k) => { if (/NEUTRE SPCM T2/.test(m[1])) q[k] = 2; if (/FUSIBLE SPCM T2/.test(m[1])) q[k] = 6; if (/3x240² \+ 1x70²/.test(m[1])) q[k] = 12; if (m[1] === 'C4 type 4') q[k] = 1; });
+    return d;
+  }
+
   /* ---------- Jeu de démonstration, daté par rapport à aujourd'hui ---------- */
   function ouvre(iso, decal) {
     if (!decal) return iso;
@@ -132,7 +251,7 @@
 
   function seed() {
     const T = U.today();
-    const db = { version: 2, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {} };
+    const db = { version: 3, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
     const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
 
     /* type, réf, résidence, adresse, ville, client, tech, étape, décalage (jours), heure, options */
@@ -165,76 +284,88 @@
       ['REA', 'IRVE-91-0258', 'Résidence Les Acacias', '11 rue des Acacias', '91700 Sainte-Geneviève-des-Bois', 'Immo de France', 'tl', 'envoyee', -41, '14:30', { int: [28, 26, 0], ext: [10, 8], complet: true, delai: 3 }]
     ];
 
-    L.forEach((r, i) => {
-      const [type, ref, residence, adresse, ville, client, tech, etape, decal, heure, o] = r;
-      const dateVis = ouvre(U.addDays(T, decal), decal);
-      const a = {
-        id: 'a' + (i + 1), ref: ref, type: type, residence: residence, adresse: adresse, ville: ville, client: client,
-        chargeId: 'sd', techId: tech, prefi: type === 'REA' ? i % 4 !== 3 : false,
-        ag: type === 'REA' ? U.addDays(T, 20 + ((i * 13) % 70)) : '',
-        creeLe: U.stamp(U.addDays(dateVis, -14 - (i % 6)), '09:10'), creeParId: 'sd',
-        data: type === 'REA' ? reaData(Object.assign({ client: client }, o)) : colData(Object.assign({ client: client }, o))
-      };
-      if (i === 11) a.ag = U.addDays(T, 12);
-      db.affaires.push(a);
-      log(a.creeLe, 'sd', a.id, 'Affaire créée');
-      if (!tech) return;
-
-      const v = { id: 'v' + (i + 1), affaireId: a.id, techId: tech, date: dateVis, heure: heure, duree: type === 'REA' ? 90 : 60,
-        statut: 'planifiee', planifieLe: U.stamp(U.addDays(dateVis, -9), '16:20'), planifieParId: 'sd' };
-      db.visites.push(v);
-      log(v.planifieLe, 'sd', a.id, 'Visite planifiée le ' + U.frDate(v.date) + ' à ' + heure.replace(':', 'h'));
-
-      const fait = ['realisee', 'editee', 'validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0;
-      if (fait) {
-        v.statut = 'realisee';
-        v.debut = U.stamp(dateVis, heure); v.debutParId = tech;
-        const fin = new Date(new Date(v.debut).getTime() + (v.duree + 10) * 60000);
-        v.fin = fin.toISOString(); v.realiseeParId = tech;
-        v.cr = {
-          presents: type === 'REA' ? 'Gardien de la résidence, membre du conseil syndical' : 'Gardien de l’immeuble',
-          observations: type === 'REA' ? 'Relevé complet du parking. Cheminement des câbles validé avec le gardien.' : 'Colonne relevée du pied jusqu’au dernier niveau. Gaine palière accessible à chaque étage.',
-          reserves: i % 3 === 0 ? 'DTA amiante à transmettre par le syndic.' : '', accesOk: true
-        };
-        log(v.debut, tech, a.id, 'Visite démarrée');
-        log(v.fin, tech, a.id, 'Visite clôturée, compte rendu enregistré');
-      }
-      if (etape === 'retard') { v.statut = 'encours'; v.debut = U.stamp(dateVis, heure); v.debutParId = tech; log(v.debut, tech, a.id, 'Visite démarrée'); }
-
-      const editions = { editee: 1, validee: 1, envoyee: 1, envoyee2: 2 }[etape] || 0;
-      for (let k = 1; k <= editions; k++) {
-        const delai = o.jourMeme ? 0 : (o.delai || 1);
-        const jourEd = k === 1 ? ouvre(U.addDays(dateVis, o.jourMeme ? 0 : Math.max(0, delai - 1)), -1) : ouvre(U.addDays(dateVis, 3), 1);
-        const edite = k === 1 && o.jourMeme ? new Date(new Date(v.fin).getTime() + 15 * 60000).toISOString() : U.stamp(jourEd, k === 1 ? '17:05' : '11:40');
-        const ver = { id: 'e' + (i + 1) + '-' + k, affaireId: a.id, type: type, indice: k, statut: 'editee', editeeLe: edite, editeeParId: tech, histo: [] };
-        ver.histo.push({ at: edite, userId: tech, action: 'Éditée' });
-        log(edite, tech, a.id, 'Étude V0' + k + ' éditée');
-        const last = k === editions;
-        if (etape === 'envoyee2' && k === 1) {
-          const rep = U.stamp(U.addDays(dateVis, 1), '09:30');
-          ver.statut = 'a_reprendre'; ver.histo.push({ at: rep, userId: 'sd', action: 'Reprise demandée', commentaire: 'Ajouter le passage sous 2 m côté rampe et la photo du point de terre.' });
-          log(rep, 'sd', a.id, 'Reprise de l’étude V01 demandée');
-        }
-        if (['validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0 && last) {
-          const val = o.jourMeme ? new Date(new Date(edite).getTime() + 40 * 60000).toISOString()
-            : k > 1 ? U.stamp(U.dayOf(edite), '16:30')
-            : U.stamp(ouvre(U.addDays(dateVis, delai), 1), '09:40');
-          ver.statut = 'validee'; ver.valideeLe = val; ver.valideeParId = 'sd';
-          ver.histo.push({ at: val, userId: 'sd', action: 'Validée' });
-          log(val, 'sd', a.id, 'Étude V0' + k + ' validée');
-          if (etape !== 'validee') {
-            const env = new Date(new Date(val).getTime() + 10 * 60000).toISOString();
-            ver.statut = 'envoyee'; ver.envoyeeLe = env; ver.envoyeeParId = 'sd';
-            ver.histo.push({ at: env, userId: 'sd', action: 'Envoyée à Enedis' });
-            log(env, 'sd', a.id, 'Étude V0' + k + ' envoyée à Enedis');
-          }
-        }
-        ver.snap = { a: identite(a), d: snapData(db, a.data) };
-        db.versions.push(ver);
-      }
-    });
+    L.forEach((r, i) => ajouterDemo(db, r, i + 1, T, log));
+    seedRac(db, T, log);
     db.journal.sort((x, y) => (x.at < y.at ? -1 : 1));
     return db;
+  }
+
+  function ajouterDemo(db, r, n, T, log) {
+    const i = typeof n === 'number' ? n - 1 : 7;
+    const [type, ref, residence, adresse, ville, client, tech, etape, decal, heure, o] = r;
+    const dateVis = ouvre(U.addDays(T, decal), decal);
+    const a = {
+      id: 'a' + n, ref: ref, type: type, residence: residence, adresse: adresse, ville: ville, client: client,
+      chargeId: 'sd', techId: tech, prefi: type === 'REA' ? i % 4 !== 3 : false,
+      ag: type === 'REA' ? U.addDays(T, 20 + ((i * 13) % 70)) : '',
+      creeLe: U.stamp(U.addDays(dateVis, -14 - (i % 6)), '09:10'), creeParId: 'sd',
+      data: type === 'REA' ? reaData(Object.assign({ client: client }, o)) : type === 'COL' ? colData(Object.assign({ client: client }, o)) : racData(Object.assign({ client: client, ref: ref }, o), db)
+    };
+    if (i === 11) a.ag = U.addDays(T, 12);
+    db.affaires.push(a);
+    log(a.creeLe, 'sd', a.id, 'Affaire créée');
+    if (!tech) return;
+
+    const v = { id: 'v' + n, affaireId: a.id, techId: tech, date: dateVis, heure: heure, duree: type === 'REA' ? 90 : 60,
+      statut: 'planifiee', planifieLe: U.stamp(U.addDays(dateVis, -9), '16:20'), planifieParId: 'sd' };
+    db.visites.push(v);
+    log(v.planifieLe, 'sd', a.id, 'Visite planifiée le ' + U.frDate(v.date) + ' à ' + heure.replace(':', 'h'));
+
+    const fait = ['realisee', 'editee', 'validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0;
+    if (fait) {
+      v.statut = 'realisee';
+      v.debut = U.stamp(dateVis, heure); v.debutParId = tech;
+      const fin = new Date(new Date(v.debut).getTime() + (v.duree + 10) * 60000);
+      v.fin = fin.toISOString(); v.realiseeParId = tech;
+      v.cr = {
+        presents: type === 'REA' ? 'Gardien de la résidence, membre du conseil syndical' : 'Gardien de l’immeuble',
+        observations: type === 'REA' ? 'Relevé complet du parking. Cheminement des câbles validé avec le gardien.' : 'Colonne relevée du pied jusqu’au dernier niveau. Gaine palière accessible à chaque étage.',
+        reserves: i % 3 === 0 ? 'DTA amiante à transmettre par le syndic.' : '', accesOk: true
+      };
+      log(v.debut, tech, a.id, 'Visite démarrée');
+      log(v.fin, tech, a.id, 'Visite clôturée, compte rendu enregistré');
+    }
+    if (etape === 'retard') { v.statut = 'encours'; v.debut = U.stamp(dateVis, heure); v.debutParId = tech; log(v.debut, tech, a.id, 'Visite démarrée'); }
+
+    const editions = { editee: 1, validee: 1, envoyee: 1, envoyee2: 2 }[etape] || 0;
+    for (let k = 1; k <= editions; k++) {
+      const delai = o.jourMeme ? 0 : (o.delai || 1);
+      const jourEd = k === 1 ? ouvre(U.addDays(dateVis, o.jourMeme ? 0 : Math.max(0, delai - 1)), -1) : ouvre(U.addDays(dateVis, 3), 1);
+      const edite = k === 1 && o.jourMeme ? new Date(new Date(v.fin).getTime() + 15 * 60000).toISOString() : U.stamp(jourEd, k === 1 ? '17:05' : '11:40');
+      const ver = { id: 'e' + n + '-' + k, affaireId: a.id, type: type, indice: k, statut: 'editee', editeeLe: edite, editeeParId: tech, histo: [] };
+      ver.histo.push({ at: edite, userId: tech, action: 'Éditée' });
+      log(edite, tech, a.id, 'Étude V0' + k + ' éditée');
+      const last = k === editions;
+      if (etape === 'envoyee2' && k === 1) {
+        const rep = U.stamp(U.addDays(dateVis, 1), '09:30');
+        ver.statut = 'a_reprendre'; ver.histo.push({ at: rep, userId: 'sd', action: 'Reprise demandée', commentaire: 'Ajouter le passage sous 2 m côté rampe et la photo du point de terre.' });
+        log(rep, 'sd', a.id, 'Reprise de l’étude V01 demandée');
+      }
+      if (['validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0 && last) {
+        const val = o.jourMeme ? new Date(new Date(edite).getTime() + 40 * 60000).toISOString()
+          : k > 1 ? U.stamp(U.dayOf(edite), '16:30')
+          : U.stamp(ouvre(U.addDays(dateVis, delai), 1), '09:40');
+        ver.statut = 'validee'; ver.valideeLe = val; ver.valideeParId = 'sd';
+        ver.histo.push({ at: val, userId: 'sd', action: 'Validée' });
+        log(val, 'sd', a.id, 'Étude V0' + k + ' validée');
+        if (etape !== 'validee') {
+          const env = new Date(new Date(val).getTime() + 10 * 60000).toISOString();
+          ver.statut = 'envoyee'; ver.envoyeeLe = env; ver.envoyeeParId = 'sd';
+          ver.histo.push({ at: env, userId: 'sd', action: 'Envoyée à Enedis' });
+          log(env, 'sd', a.id, 'Étude V0' + k + ' envoyée à Enedis');
+        }
+      }
+      ver.snap = { a: identite(a), d: snapData(db, a.data) };
+      db.versions.push(ver);
+    }
+  }
+
+  /* Études raccordement de démonstration (ajoutées aussi aux données existantes) */
+  function seedRac(db, T, log) {
+    [
+      ['RAC', 'RAC-PAR-26-000412', 'Immeuble 12 rue de l’Exemple', '12 rue de l’Exemple', '75011 Paris', 'Commerce du rez-de-chaussée', 'kb', 'planif', 0, '16:30', {}],
+      ['RAC', 'RAC-PAR-26-000377', 'Immeuble 5 passage de l’Exemple', '5 passage de l’Exemple', '75012 Paris', 'Syndic bénévole', 'jm', 'editee', -2, '10:00', {}]
+    ].forEach((r, k) => ajouterDemo(db, r, 'r' + (k + 1), T, log));
   }
 
   function identite(a) {
@@ -250,14 +381,69 @@
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const db = JSON.parse(raw); if (db && db.version === 2) return db; }
+      if (raw) { const db = JSON.parse(raw); if (db && (db.version === 2 || db.version === 3)) return migrer(db); }
     } catch (e) { /* stockage indisponible : on travaille en mémoire */ }
     const db = seed();
     write(db);
     return db;
   }
+  /* Mise à niveau des données enregistrées par une version précédente */
+  function migrer(db) {
+    if (db.version === 2) {
+      db.reglages = db.reglages || {};
+      const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
+      if (!db.affaires.some((a) => a.type === 'RAC')) seedRac(db, U.today(), log);
+      db.journal.sort((x, y) => (x.at < y.at ? -1 : 1));
+      db.version = 3;
+      write(db);
+    }
+    db.reglages = db.reglages || {};
+    return db;
+  }
+  /* Les photos vont dans IndexedDB (des centaines de Mo) ; le reste dans localStorage */
+  let idb = null;
+  const enIdb = new Set();
+  function idbOuvrir() {
+    return new Promise((res) => {
+      try {
+        const r = indexedDB.open('sonde', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('photos');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+        r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  function idbTout() {
+    return new Promise((res) => {
+      const out = {};
+      try {
+        const req = idb.transaction('photos').objectStore('photos').openCursor();
+        req.onsuccess = () => { const c = req.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+        req.onerror = () => res(out);
+      } catch (e) { res(out); }
+    });
+  }
+  function syncIdb(db) {
+    if (!idb) return;
+    try {
+      const st = idb.transaction('photos', 'readwrite').objectStore('photos');
+      Object.keys(db.photos).forEach((k) => { if (!enIdb.has(k)) { st.put(db.photos[k], k); enIdb.add(k); } });
+      Array.from(enIdb).forEach((k) => { if (!db.photos[k]) { st.delete(k); enIdb.delete(k); } });
+    } catch (e) { if (onError) onError(e); }
+  }
+  /* À attendre avant le premier affichage : charge les photos et migre celles restées dans localStorage */
+  async function pret(db) {
+    idb = await idbOuvrir();
+    if (!idb) return db;
+    const tout = await idbTout();
+    Object.keys(tout).forEach((k) => { enIdb.add(k); if (!db.photos[k]) db.photos[k] = tout[k]; });
+    write(db);
+    return db;
+  }
   function write(db) {
-    try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+    syncIdb(db);
+    try { localStorage.setItem(KEY, JSON.stringify(idb ? Object.assign({}, db, { photos: {} }) : db)); return true; }
     catch (e) { if (onError) onError(e); return false; }
   }
   function save(db) { memo = db; clearTimeout(saveTimer); saveTimer = setTimeout(() => { gcPhotos(memo); write(memo); }, 250); }
@@ -265,7 +451,7 @@
   /* Supprime les photos qui ne sont plus utilisées ni par une saisie ni par une étude éditée */
   function gcPhotos(db) {
     const used = new Set();
-    const scan = (d) => { if (d && d.photos) Object.keys(d.photos).forEach((r) => (d.photos[r] || []).forEach((id) => used.add(id))); };
+    const scan = (d) => { (JSON.stringify(d || {}).match(/ph-[a-z0-9-]+/g) || []).forEach((id) => used.add(id)); };
     db.affaires.forEach((a) => scan(a.data));
     db.versions.forEach((v) => v.snap && scan(v.snap.d));
     Object.keys(db.photos).forEach((id) => { if (!used.has(id)) delete db.photos[id]; });
@@ -273,21 +459,22 @@
   function reset() { const db = seed(); write(db); return db; }
   function getUser() { try { return localStorage.getItem(KEY_USER); } catch (e) { return null; } }
   function setUser(id) { try { if (id) localStorage.setItem(KEY_USER, id); else localStorage.removeItem(KEY_USER); } catch (e) { /* ignoré */ } }
-  function usage() { try { return (localStorage.getItem(KEY) || '').length; } catch (e) { return 0; } }
+  function usage(db) { let n = 0; try { n = (localStorage.getItem(KEY) || '').length; } catch (e) { /* ignoré */ } if (db && idb) n += U.sum(Object.keys(db.photos), (k) => db.photos[k].length); return n; }
 
   /* Données vierges pour une nouvelle affaire */
   function nouvelleEtude(type, o) {
+    if (type === 'RAC') return racData({ vierge: true, client: o.client || '', demande: o.demande || '' }, null);
     return type === 'REA'
       ? reaData({ client: o.client || '', int: [o.int || 0, o.int || 0, 0], ext: [o.ext || 0, o.ext || 0], complet: false })
       : colData({ client: o.client || '', niveaux: o.niveaux || 0, logements: o.logements || 0, complet: false });
   }
   function importer(obj) {
-    if (!obj || obj.version !== 2 || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde SONDE.');
+    if (!obj || (obj.version !== 2 && obj.version !== 3) || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde SONDE.');
     ['visites', 'versions', 'journal'].forEach((k) => { if (!Array.isArray(obj[k])) obj[k] = []; });
     obj.photos = obj.photos || {};
     write(obj);
-    return obj;
+    return migrer(obj);
   }
 
-  SONDE.store = { load, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
+  SONDE.store = { load, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
 })();
