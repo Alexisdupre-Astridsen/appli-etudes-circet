@@ -195,7 +195,7 @@
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
         return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
-      '<p class="note">JALON by Astridsen, version 2.6. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<p class="note">JALON by Astridsen, version 2.7. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
 
@@ -316,9 +316,9 @@
     }
     const pts = pointsAttention(affs, global);
     const jour = U.frDate(T, 'jour');
-    let vuNouveau = false; try { vuNouveau = localStorage.getItem('jalon.nouveau.2.6') === '1'; } catch (e) { /* ignoré */ }
+    let vuNouveau = false; try { vuNouveau = localStorage.getItem('jalon.nouveau.2.7') === '1'; } catch (e) { /* ignoré */ }
     const exRac = db.affaires.find((a) => a.type === 'RAC' && (global || a.techId === me.id)) || db.affaires.find((a) => a.type === 'RAC');
-    const nouveau = vuNouveau ? '' : '<div class="nouveau"><a href="' + (exRac ? lien('saisie', [exRac.id, 'existant']) : lien('affaires', [], { y: 'RAC' })) + '"><b>Nouveau : étude raccordement</b><span>Photos existant et projeté sans limite, adresse automatique, câbles et coffrets dessinés sur les photos, synoptique et sortie matériel SERVAL automatique. Voir l’exemple</span></a>' +
+    const nouveau = vuNouveau ? '' : '<div class="nouveau"><a href="' + (exRac ? lien('saisie', [exRac.id, 'existant']) : lien('affaires', [], { y: 'RAC' })) + '"><b>Nouveau : étude raccordement</b><span>Ajoutez vos photos avec le trombone, écrivez et dessinez dessus (traits, ronds, carrés, câbles, coffrets), dessinez le synoptique : la sortie matériel SERVAL se remplit seule. Essayer</span></a>' +
       '<button type="button" class="nouveau-x" data-act="vuNouveau" aria-label="Masquer ce message">✕</button></div>';
     return '<div class="page accueil">' + nouveau +
       '<div class="accueil-tete"><div><h1>' + (now.getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' ' + esc(me.prenom) + '</h1><p class="sous">' + esc(jour.charAt(0).toUpperCase() + jour.slice(1)) + ', semaine ' + semaine + '</p></div>' +
@@ -1330,7 +1330,7 @@
     if (act === 'reinit') { confirmer('Remettre la démo à zéro', 'Toutes les affaires, visites, études et photos de cet appareil seront remplacées par le jeu de démonstration.', 'Tout remettre à zéro', () => { db = S.store.reset(); toast('Démo remise à zéro.'); }, true); return; }
 
     if (act === 'partager') { partager(aff(b.dataset.affaire)); return; }
-    if (act === 'vuNouveau') { try { localStorage.setItem('jalon.nouveau.2.6', '1'); } catch (e) { /* ignoré */ } render(); return; }
+    if (act === 'vuNouveau') { try { localStorage.setItem('jalon.nouveau.2.7', '1'); } catch (e) { /* ignoré */ } render(); return; }
     if (act === 'delLogo') { delete db.reglages[b.dataset.k]; persist(); render(); return; }
 
     /* Actions de saisie */

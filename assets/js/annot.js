@@ -11,7 +11,7 @@
   const EPAIS = [[4, 'Fin'], [7, 'Moyen'], [12, 'Épais']];
   const OUTILS = {
     select: ['Sélection', '<path d="M5 3l13 8-6 1.5L9 19z"/>'],
-    legende: ['Légende', '<rect x="10" y="3" width="11" height="8" rx="1"/><path d="M10 9L4 19"/><path d="M4 19l1-4M4 19l4-2"/>'],
+    legende: ['Écrire', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'],
     texte: ['Texte', '<rect x="3" y="5" width="18" height="12" rx="1"/><path d="M7 9h10M7 13h6"/>'],
     fleche: ['Flèche', '<path d="M4 20L19 5M10 5h9v9"/>'],
     trait: ['Trait libre', '<path d="M3 17c3-6 6 2 9-4s5-6 9-3"/>'],
@@ -19,12 +19,13 @@
     cable: ['Câble', '<path d="M3 6h9v12h9"/><circle cx="3" cy="6" r="1.5"/><circle cx="21" cy="18" r="1.5"/>'],
     repere: ['Repère', '<circle cx="7" cy="17" r="3"/><path d="M9 15l4-4"/><rect x="13" y="4" width="8" height="7"/>'],
     croix: ['Croix', '<path d="M5 5l14 14M19 5L5 19"/>'],
-    cadre: ['Cadre', '<rect x="4" y="6" width="16" height="12"/>']
+    rond: ['Rond', '<circle cx="12" cy="12" r="8"/>'],
+    cadre: ['Carré', '<rect x="4" y="5" width="16" height="14"/>']
   };
   const MODES = {
-    existant: { outils: ['select', 'legende', 'texte', 'fleche', 'cadre', 'repere', 'trait'], defaut: 'legende', couleur: BLEU, palette: false },
-    projete: { outils: ['select', 'trait', 'legende', 'repere', 'croix', 'texte', 'fleche', 'ligne', 'cadre'], defaut: 'trait', couleur: ROUGE, palette: 'Coffrets' },
-    schema: { outils: ['select', 'cable', 'ligne', 'texte', 'fleche', 'cadre'], defaut: 'cable', couleur: BLEU, palette: 'Symboles' }
+    existant: { outils: ['select', 'legende', 'trait', 'ligne', 'rond', 'cadre', 'fleche', 'repere'], defaut: 'legende', couleur: BLEU, palette: false },
+    projete: { outils: ['select', 'legende', 'trait', 'ligne', 'rond', 'cadre', 'croix', 'repere', 'fleche'], defaut: 'trait', couleur: ROUGE, palette: 'Coffrets' },
+    schema: { outils: ['select', 'cable', 'legende', 'trait', 'ligne', 'rond', 'cadre'], defaut: 'cable', couleur: BLEU, palette: 'Symboles' }
   };
   const ico = (p) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const SYMB = () => SONDE.SYMBOLES_RAC || [];
@@ -40,7 +41,7 @@
     const p = (da) => f1(x2 - L * Math.cos(a + da)) + ',' + f1(y2 - L * Math.sin(a + da));
     return { pts: f1(x2) + ',' + f1(y2) + ' ' + p(0.42) + ' ' + p(-0.42), bx: x2 - L * 0.8 * Math.cos(a), by: y2 - L * 0.8 * Math.sin(a) };
   }
-  function boiteTexte(o) { const fs = o.fs || (o.t === 'legende' ? 26 : FS); return { fs: fs, w: largeurEstimee(o.txt, fs, o.g) + 2 * PAD + 6, h: lignes(o.txt).length * fs * 1.22 + 2 * PAD - fs * 0.22 }; }
+  function boiteTexte(o) { const fs = o.fs || (o.t === 'legende' ? 28 : FS); return { fs: fs, w: largeurEstimee(o.txt, fs, o.g) + 2 * PAD + 6, h: lignes(o.txt).length * fs * 1.22 + 2 * PAD - fs * 0.22 }; }
   function bbox(o) {
     if (o.t === 'trait' || o.t === 'cable') { const xs = o.pts.map((p) => p[0]), ys = o.pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
     if (o.t === 'texte') { const b = boiteTexte(o); return [o.x, o.y, o.x + (o.lw || b.w), o.y + b.h]; }
@@ -48,7 +49,7 @@
     if (o.t === 'repere') return [o.x - 14, o.y - 64, o.x + 70, o.y + 14];
     return [Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.max(o.x1, o.x2), Math.max(o.y1, o.y2)];
   }
-  const aBoite = (o) => ['equip', 'boite', 'cadre'].indexOf(o.t) >= 0;
+  const aBoite = (o) => ['equip', 'boite', 'cadre', 'rond'].indexOf(o.t) >= 0;
   function libCable(o) { return o.type ? o.type.replace(/^AR2V/, 'Ar2v') + (o.long ? '/' + String(o.long).replace('.', ',') + 'm' : '') : (o.lib || ''); }
 
   /* Pictogrammes d'équipement (coffrets, distributeurs, comptages) */
@@ -135,6 +136,10 @@
       case 'croix': {
         const a = '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '"', b = '<line x1="' + f1(o.x2) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x1) + '" y2="' + f1(o.y2) + '"';
         return '<g' + di + '>' + hit(a + '/>') + hit(b + '/>') + a + trait + '/>' + b + trait + '/></g>';
+      }
+      case 'rond': {
+        const r = bbox(o), g = '<ellipse cx="' + f1((r[0] + r[2]) / 2) + '" cy="' + f1((r[1] + r[3]) / 2) + '" rx="' + f1((r[2] - r[0]) / 2) + '" ry="' + f1((r[3] - r[1]) / 2) + '"';
+        return '<g' + di + '>' + hit(g + '/>') + g + trait + '/></g>';
       }
       case 'cadre': { const r = bbox(o); const g = '<rect x="' + f1(r[0]) + '" y="' + f1(r[1]) + '" width="' + f1(r[2] - r[0]) + '" height="' + f1(r[3] - r[1]) + '"'; return '<g' + di + '>' + hit(g + '/>') + g + trait + '/></g>'; }
       case 'texte': {
@@ -289,7 +294,7 @@
   function aide() {
     return {
       select: 'Touchez un élément pour le sélectionner, faites-le glisser pour le déplacer ; la poignée carrée l’agrandit.',
-      legende: 'Touchez l’équipement à commenter, faites glisser jusqu’à l’endroit du texte, puis écrivez.',
+      legende: 'Touchez pour écrire (ex. SPCM 400A). Pour ajouter une flèche, partez de l’équipement et glissez jusqu’à l’endroit du texte.',
       trait: 'Dessinez au doigt le cheminement du câble.',
       ligne: 'Faites glisser pour tracer une ligne droite.',
       cable: 'Faites glisser d’un équipement à l’autre : le câble se trace en équerre, puis choisissez son type et sa longueur.',
@@ -297,7 +302,8 @@
       texte: 'Touchez l’endroit où placer un texte.',
       repere: 'Touchez pour poser un repère numéroté (1, 2, 3…).',
       croix: 'Faites glisser sur l’équipement à déposer.',
-      cadre: 'Faites glisser pour entourer une zone.'
+      cadre: 'Faites glisser pour dessiner un carré ou un rectangle.',
+      rond: 'Faites glisser pour dessiner un rond autour d’un élément.'
     }[E.outil] + (E.M.palette ? ' Le bouton « ' + E.M.palette + ' » ajoute ' + (E.mode === 'schema' ? 'les équipements, reliés à la sortie matériel.' : 'un coffret sur la photo.') : '');
   }
   function pt(e) {
@@ -385,8 +391,13 @@
     const o = E.enCours; E.enCours = null;
     if (!o) { if (E.outil === 'select') dessiner(); return; }
     if (o.t === 'legende') {
-      if (Math.hypot(o.x - o.ax, o.y - o.ay) < 20) { o.x = Math.min(W - 260, o.ax + 50); o.y = Math.max(0, o.ay - 110); }
-      demander('Texte de la légende', '', (v) => { memo(); o.txt = v; E.annots.push(o); E.sel = E.annots.length - 1; });
+      /* Simple toucher : un texte ; glisser depuis l'équipement : une bulle avec sa flèche */
+      const simple = Math.hypot(o.x - o.ax, o.y - o.ay) < 20;
+      demander('Texte à écrire', '', (v) => {
+        memo();
+        E.annots.push(simple ? { t: 'texte', x: o.ax, y: o.ay, txt: v, c: o.c, fs: 30 } : Object.assign(o, { txt: v }));
+        E.sel = E.annots.length - 1;
+      });
       return;
     }
     if (o.t === 'cable') {

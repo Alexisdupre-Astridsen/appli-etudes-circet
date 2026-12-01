@@ -378,6 +378,7 @@
   const nl = (t) => esc(t || '').replace(/\n/g, '<br>');
   const villeSansCP = (v) => String(v || '').replace(/^\d{5}\s*/, '');
   const icPhoto = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  const icTrombone = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
   const icGalerie = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
 
   /* Bandeaux posés automatiquement sur la photo : emplacement, référence et adresse du projet, demande client */
@@ -460,13 +461,15 @@
           '<section class="panneau pad">' + H.area('d.intervenants.autres', 'Autres interlocuteurs') + '</section>';
       },
       existant(ctx, K, H) {
-        return '<p class="small">Prenez autant de photos que nécessaire. La première porte automatiquement le numéro d’affaire, l’adresse du projet et la demande client, comme la couverture de l’étude. Commentez chaque photo pour identifier ce qui existe sur place.</p>' +
-          '<section class="panneau pad">' + H.area('d.demande', 'Demande client', 'Exemple : passage de C5 triphasé en C4 400A') + '</section>' +
-          listeVues(ctx, H, 'existant') + ajoutPhotos('d.existant');
+        return ajoutPhotos('d.existant') +
+          '<p class="small">Ajoutez autant de photos que nécessaire avec le trombone. La première porte automatiquement le numéro d’affaire, l’adresse du projet et la demande client. Sur chaque photo, écrivez ce que vous voyez (SPCM, CCPC…) et dessinez traits, ronds ou carrés.</p>' +
+          listeVues(ctx, H, 'existant') + (ctx.d.existant.length ? ajoutPhotos('d.existant') : '') +
+          '<section class="panneau pad">' + H.area('d.demande', 'Demande client (reprise sur la première photo)', 'Exemple : passage de C5 triphasé en C4 400A') + '</section>';
       },
       projete(ctx, K, H) {
-        return '<p class="small">Dessinez sur les photos les câbles, les coffrets à poser, les déposes et les repères. « Reprendre en projeté » sur une photo de l’existant la recopie ici sans ses commentaires.</p>' +
-          listeVues(ctx, H, 'projete') + ajoutPhotos('d.projete') +
+        return ajoutPhotos('d.projete') +
+          '<p class="small">Ajoutez vos photos avec le trombone, ou reprenez une photo de l’existant (« Reprendre en projeté »). Dessinez ensuite les câbles, les coffrets à poser, les déposes et les repères, et écrivez vos indications.</p>' +
+          listeVues(ctx, H, 'projete') + (ctx.d.projete.length ? ajoutPhotos('d.projete') : '') +
           '<h3 class="sous-titre">Case libre du technicien</h3><section class="panneau pad">' + H.area('d.infoTech', 'Informations complémentaires', 'Tout ce qui doit figurer dans l’étude : accès, contraintes, consignation, rendez-vous…') +
           '<p class="small">Elles apparaissent sur la page des travaux du document.</p></section>';
       },
@@ -481,11 +484,11 @@
           '<section class="panneau pad">' + H.area('d.infoTech', 'Informations complémentaires (case libre)', '') + '</section>';
       },
       schemas(ctx, K, H) {
-        let h = '<p class="small">Dessinez le synoptique avec les symboles (S35, SPCM, CCPC, Linky, C4, ECP…) et l’outil Câble. Les équipements et câbles marqués « À poser » (en rouge) du synoptique projeté remplissent automatiquement la sortie matériel avec leurs codes SERVAL.</p><div class="cols">';
+        let h = '<p class="small">Dessinez vous-même le synoptique : symboles (S35, SPCM, CCPC, Linky, C4, ECP…), câbles, traits, ronds, carrés et textes. Les équipements et câbles marqués « À poser » (en rouge) du synoptique projeté remplissent automatiquement la sortie matériel avec leurs codes SERVAL.</p><div class="cols">';
         ctx.d.schemas.forEach((s, i) => {
           const n = s.annots.filter((o) => (o.t === 'equip' || o.t === 'cable') && o.pose).length;
           h += '<section class="panneau pad"><div class="ligne">' + H.seg('d.schemas.' + i + '.etat', [['existant', 'Existant'], ['projete', 'Projeté']]) + (s.etat === 'projete' ? '<span class="tag t-info">' + U.plural(n, 'élément') + ' à poser</span>' : '') + '</div>' +
-            '<div class="vue-ph schema">' + vignette(s) + '</div><div class="rang-btn"><button type="button" class="btn primaire petit" data-act="annoter" data-mode="schema" data-etat="' + s.etat + '" data-path="d.schemas.' + i + '" data-titre="Synoptique ' + (s.etat === 'existant' ? 'existant' : 'projeté') + '">Dessiner</button>' +
+            '<div class="vue-ph schema">' + (s.annots.length ? vignette(s) : '<span class="ph-manque">Synoptique à dessiner</span>') + '</div><div class="rang-btn"><button type="button" class="btn primaire petit" data-act="annoter" data-mode="schema" data-etat="' + s.etat + '" data-path="d.schemas.' + i + '" data-titre="Synoptique ' + (s.etat === 'existant' ? 'existant' : 'projeté') + '">Dessiner</button>' +
             '<button type="button" class="btn secondaire petit" data-act="dupSc" data-i="' + i + '">Dupliquer en projeté</button><button type="button" class="btn discret petit danger" data-act="delSc" data-i="' + i + '">Supprimer</button></div></section>';
         });
         return h + '</div><button type="button" class="btn secondaire" data-act="addSc">Ajouter un synoptique</button>';
@@ -581,7 +584,7 @@
   };
   function listeVues(ctx, H, liste) {
     const L = ctx.d[liste];
-    if (!L.length) return '<div class="vide"><p>Aucune photo pour le moment.</p></div>';
+    if (!L.length) return '<div class="vide"><p>Aucune photo pour le moment : touchez le trombone pour en ajouter.</p></div>';
     return '<div class="vues-liste">' + L.map((v, j) => {
       const base = 'd.' + liste + '.' + j;
       return '<section class="panneau vue-carte"><div class="planche-tete"><span class="n">' + (j + 1) + '</span><b class="vue-titre">' + esc(v.lieu || (v.adresse ? 'Couverture : façade' : 'Photo ' + (j + 1))) + '</b>' +
@@ -589,7 +592,7 @@
         '<button type="button" class="btn icone discret" data-act="descendreV" data-liste="' + liste + '" data-j="' + j + '" aria-label="Descendre la photo ' + (j + 1) + '"' + (j < L.length - 1 ? '' : ' disabled') + '>↓</button></div></div>' +
         '<div class="vue-ph">' + vignette(v, '', extrasVue(ctx.a, ctx.d, v)) + '</div>' +
         '<div class="pad pile-form">' +
-        '<div class="rang-btn"><button type="button" class="btn primaire" data-act="annoter" data-mode="' + liste + '" data-path="' + base + '" data-titre="' + esc(v.lieu || 'Photo ' + (j + 1)) + '">' + (liste === 'existant' ? 'Commenter la photo' : 'Dessiner câbles et coffrets') + '</button>' +
+        '<div class="rang-btn"><button type="button" class="btn primaire" data-act="annoter" data-mode="' + liste + '" data-path="' + base + '" data-titre="' + esc(v.lieu || 'Photo ' + (j + 1)) + '">' + (liste === 'existant' ? 'Écrire et dessiner' : 'Dessiner câbles et coffrets') + '</button>' +
         (liste === 'existant' ? '<button type="button" class="btn secondaire" data-act="versProjete" data-j="' + j + '">Reprendre en projeté</button>' : '') + '</div>' +
         H.text(base + '.lieu', 'Emplacement (ex. RDC : Hall d’entrée)') +
         (liste === 'projete' ? H.text(base + '.bandeau', 'Bandeau d’alerte (ex. Consignation au poste)') : '') +
@@ -599,9 +602,9 @@
         '<div class="pad"><button type="button" class="lien danger" data-act="delV" data-liste="' + liste + '" data-j="' + j + '">Retirer la photo</button></div></section>';
     }).join('') + '</div>';
   }
+  /* Trombone : appareil photo ou photothèque au choix (le téléphone propose les deux), plusieurs photos à la fois */
   function ajoutPhotos(path) {
-    return '<div class="ajout-photos"><label class="ph-ajout large">' + icPhoto + '<span>Prendre une photo</span><input type="file" accept="image/*" capture="environment" data-photo="add" data-path="' + path + '" aria-label="Prendre une photo"></label>' +
-      '<label class="ph-ajout large">' + icGalerie + '<span>Ajouter depuis la galerie</span><input type="file" accept="image/*" multiple data-photo="add" data-path="' + path + '" aria-label="Ajouter des photos depuis la galerie"></label></div>';
+    return '<label class="trombone">' + icTrombone + '<span><b>Ajouter des photos</b><small>Appareil photo ou photothèque, une ou plusieurs à la fois</small></span><input type="file" accept="image/*" multiple data-photo="add" data-path="' + path + '" aria-label="Ajouter des photos"></label>';
   }
 
   SONDE.modeles = { REA, COL, RAC };

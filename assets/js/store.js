@@ -198,6 +198,31 @@
   function vueRac(photo, ratio, lieu, annots, opts) {
     return Object.assign({ id: U.uid('vu'), photo: photo, ratio: ratio, lieu: lieu || '', annots: annots || [], adresse: false, demande: false, bandeau: '', pleine: false, nouvellePage: false }, opts || {});
   }
+  /* Retire des études raccordement le contenu d'exemple (photos, légendes, synoptiques, travaux) :
+     c'est au technicien de prendre ses photos et de dessiner. Ce qu'il a ajouté lui-même est conservé. */
+  function nettoyerDemoRac(db) {
+    const demo = racData({}, null), sig = (o) => JSON.stringify(o);
+    const sch = new Set(); demo.schemas.forEach((x) => x.annots.forEach((o) => sch.add(sig(o))));
+    const txt = new Set(demo.travauxClient.concat(demo.travauxEnedis).map((l) => l.txt).concat(['Pose du câble AR2V 3x240² + 1x115² sur 12 m']));
+    const estDemo = (v) => String(v.photo || '').indexOf('ph-demo-') === 0;
+    db.affaires.filter((a) => a.type === 'RAC').forEach((a) => {
+      const d = normRac(a.data);
+      d.existant = d.existant.filter((v) => !estDemo(v));
+      d.projete = d.projete.filter((v) => !estDemo(v));
+      d.schemas.forEach((x) => {
+        const ancienneDemo = x.annots.some((o) => o.t === 'boite');
+        x.annots = x.annots.filter((o) => !sch.has(sig(o)) && !(ancienneDemo && (o.t === 'boite' || o.t === 'ligne' || (o.t === 'texte' && o.c === '#FFFFFF'))));
+      });
+      d.travauxClient = d.travauxClient.filter((l) => !txt.has(l.txt));
+      d.travauxEnedis = d.travauxEnedis.filter((l) => !txt.has(l.txt));
+      if (d.travauxEnedisIntro === demo.travauxEnedisIntro) d.travauxEnedisIntro = '';
+      if (d.infoTech === demo.infoTech) d.infoTech = '';
+      if (d.intervenants.moa.contact === 'Chargé de projet raccordement') d.intervenants.moa.contact = '';
+      if (d.intervenants.be.contact === 'Technicien d’études CIRCET') d.intervenants.be.contact = '';
+    });
+    db.versions = db.versions.filter((v) => !(v.type === 'RAC' && JSON.stringify(v.snap || {}).indexOf('ph-demo-') >= 0));
+  }
+
   /* Reprend une étude raccordement enregistrée avec l'ancienne organisation (couverture + planches) */
   function normRac(d) {
     if (!d || d.existant) return d;
@@ -293,7 +318,7 @@
 
   function seed() {
     const T = U.today();
-    const db = { version: 3, racV2: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
+    const db = { version: 3, racV2: true, racVierge: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
     const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
 
     /* type, réf, résidence, adresse, ville, client, tech, étape, décalage (jours), heure, options */
@@ -405,8 +430,8 @@
   /* Études raccordement de démonstration (ajoutées aussi aux données existantes) */
   function seedRac(db, T, log) {
     [
-      ['RAC', 'RAC-PAR-26-000412', 'Immeuble 12 rue de l’Exemple', '12 rue de l’Exemple', '75011 Paris', 'Commerce du rez-de-chaussée', 'kb', 'planif', 0, '16:30', {}],
-      ['RAC', 'RAC-PAR-26-000377', 'Immeuble 5 passage de l’Exemple', '5 passage de l’Exemple', '75012 Paris', 'Syndic bénévole', 'jm', 'editee', -2, '10:00', {}]
+      ['RAC', 'RAC-PAR-26-000412', 'Immeuble 12 rue de l’Exemple', '12 rue de l’Exemple', '75011 Paris', 'Commerce du rez-de-chaussée', 'kb', 'planif', 0, '16:30', { vierge: true, lot: 'LOT 5', cm: '1D002', demande: 'Passage de C5 triphasé en C4 400A' }],
+      ['RAC', 'RAC-PAR-26-000377', 'Immeuble 5 passage de l’Exemple', '5 passage de l’Exemple', '75012 Paris', 'Syndic bénévole', 'jm', 'planif', 1, '10:00', { vierge: true, lot: 'LOT 5', demande: 'Passage de C5 monophasé en C5 triphasé' }]
     ].forEach((r, k) => ajouterDemo(db, r, 'r' + (k + 1), T, log));
   }
 
@@ -445,6 +470,7 @@
       db.racV2 = true;
       write(db);
     }
+    if (!db.racVierge) { nettoyerDemoRac(db); db.racVierge = true; write(db); }
     db.reglages = db.reglages || {};
     return db;
   }

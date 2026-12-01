@@ -871,6 +871,16 @@ body.annot-ouvert { overflow: hidden; }
 .f-num { position: absolute; right: 0; }
 .g-t td.vide-l { height: 3.2cqw; }
 
+/* ---------- Trombone d'ajout de photos ---------- */
+.trombone { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px; border: 2px dashed var(--signal); background: var(--signal-doux); color: var(--signal-fonce); cursor: pointer; }
+.trombone svg { flex: none; width: 34px; height: 34px; }
+.trombone span { display: flex; flex-direction: column; gap: 2px; }
+.trombone b { font-size: 17px; }
+.trombone small { color: var(--gris); font-size: 14px; }
+.trombone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.trombone:focus-within { outline: 3px solid var(--signal); outline-offset: 2px; }
+.vue-ph.schema .ph-manque { display: grid; place-items: center; height: 160px; color: var(--gris); }
+
 /* ---------- Bandeau « Nouveau » ---------- */
 .nouveau { position: relative; display: flex; background: var(--signal-doux); border: 1.5px solid var(--signal); border-radius: 14px; }
 .nouveau a { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 48px 14px 16px; color: var(--encre); text-decoration: none; }
