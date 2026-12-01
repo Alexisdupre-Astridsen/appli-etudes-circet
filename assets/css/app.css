@@ -871,6 +871,13 @@ body.annot-ouvert { overflow: hidden; }
 .f-num { position: absolute; right: 0; }
 .g-t td.vide-l { height: 3.2cqw; }
 
+/* ---------- Bandeau « Nouveau » ---------- */
+.nouveau { position: relative; display: flex; background: var(--signal-doux); border: 1.5px solid var(--signal); border-radius: 14px; }
+.nouveau a { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 48px 14px 16px; color: var(--encre); text-decoration: none; }
+.nouveau b { color: var(--signal-fonce); font-size: 16.5px; }
+.nouveau span { font-size: 14.5px; line-height: 1.4; }
+.nouveau-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border: none; background: none; color: var(--signal-fonce); font-size: 18px; cursor: pointer; border-radius: 8px; }
+
 /* ---------- Impression : seul le document sort ---------- */
 @media print {
   @page { margin: 12mm; }
