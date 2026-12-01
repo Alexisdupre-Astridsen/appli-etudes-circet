@@ -935,3 +935,34 @@ body.annot-ouvert { overflow: hidden; }
   table.t tr { break-inside: avoid; }
   .defil { overflow: visible; }
 }
+
+/* ---------- Format d'affichage PC / Téléphone ---------- */
+.format { display: none; }
+@media (min-width: 1024px) {
+  .format { display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
+  .barre .format { margin-left: auto; }
+  .barre .format + .moi { margin-left: 4px; }
+}
+.format-b { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #C9D3E1; font: 600 13.5px/1 var(--f-texte); cursor: pointer; }
+.format-b:hover { color: #fff; background: rgba(255,255,255,.08); }
+.format-b[aria-pressed="true"] { background: #fff; color: var(--nuit); cursor: default; }
+.connexion-format { display: flex; justify-content: flex-end; margin: -16px 0 4px; }
+.connexion-format .format { background: var(--nuit); }
+@media (min-width: 1024px) and (max-width: 1279px) { .barre .format-b span { display: none; } .barre .format-b { padding: 0 9px; } }
+
+/* Le cadre du téléphone (vue « format téléphone » sur PC) */
+html.cadre { scrollbar-width: none; }
+html.cadre::-webkit-scrollbar, html.cadre body::-webkit-scrollbar { width: 0; height: 0; }
+body.vitrine-page { background: radial-gradient(1200px 700px at 50% 0%, #22406B 0%, var(--nuit) 60%, #0A1830 100%); min-height: 100vh; overflow: hidden; }
+.vitrine { min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+.vitrine-barre { align-self: stretch; height: var(--haut-barre); display: flex; align-items: center; gap: 14px; padding: 0 24px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
+.vitrine-barre .format { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
+.vitrine-actions { margin-left: auto; display: flex; gap: 8px; }
+.vitrine-g { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.vitrine-g:hover { background: rgba(255,255,255,.08); }
+.vitrine-scene { --k: 1; flex: none; margin-top: 22px; width: calc(418px * var(--k)); height: calc(872px * var(--k)); }
+.tel { width: 418px; height: 872px; padding: 14px; border-radius: 50px; background: #05080E; box-shadow: 0 0 0 2px #2B3A50, 0 30px 80px rgba(0,0,0,.55); transform: scale(var(--k)); transform-origin: top left; position: relative; }
+.tel-ecran { width: 390px; height: 844px; border-radius: 36px; overflow: hidden; background: var(--fond); }
+.tel-ecran iframe { display: block; width: 390px; height: 844px; border: 0; }
+.vitrine-note { margin-top: 14px; color: #9FB0C7; font-size: 13px; text-align: center; padding: 0 16px; }
+@media (max-width: 760px) { .vitrine-actions, .vitrine-barre .client { display: none; } .vitrine-barre .format { margin-left: auto; } }

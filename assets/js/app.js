@@ -10,6 +10,12 @@
   const dlg = document.getElementById('dlg');
   const mqDesk = window.matchMedia('(min-width: 1024px)');
   const mqWide = window.matchMedia('(min-width: 1360px)');
+  /* Format d'affichage : « ?format=telephone » montre l'application dans un cadre de téléphone (pour la présenter depuis un PC).
+     Le cadre contient la même application (« ?cadre=1 ») : mêmes données, mêmes visites guidées. */
+  const PARAMS = new URLSearchParams(location.search);
+  const ENCADRE = PARAMS.get('cadre') === '1' && window.parent !== window;
+  const VITRINE = !ENCADRE && PARAMS.get('format') === 'telephone';
+  if (ENCADRE) document.documentElement.classList.add('cadre');
 
   /* ---------- Icônes ---------- */
   const svg = (p, s) => '<svg class="ic" width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
@@ -157,9 +163,61 @@
       '<span class="marque-txt"><span class="marque-nom">JALON</span><span class="marque-by">by Astridsen<span class="mob"> pour CIRCET</span></span></span></a>' +
       '<span class="client" title="Outil d’études terrain pour CIRCET">pour <b>CIRCET</b></span>' +
       '<nav class="onglets" aria-label="Navigation principale">' + ONGLETS.map((o) => onglet(o, 'onglet')).join('') + '</nav>' +
+      formatSwitch('pc') +
       '<a class="moi" href="#/profil" aria-label="Mon profil : ' + esc(me.prenom + ' ' + me.nom) + '">' + avatar(me) + '<span class="moi-txt"><b>' + esc(me.prenom + ' ' + me.nom) + '</b><small>' + esc(me.fonction) + '</small></span></a></header>' +
       '<main id="contenu" class="contenu" tabindex="-1">' + contenu + '</main>' +
       '<nav class="onglets-bas" aria-label="Navigation">' + ONGLETS.map((o) => onglet(o, 'onglet-bas')).join('') + '</nav>';
+  }
+
+  /* Bouton « PC / Téléphone » (sur ordinateur uniquement, pas dans le cadre du téléphone) */
+  function formatSwitch(actuel) {
+    if (ENCADRE) return '';
+    const b = (f, txt, ic) => '<button type="button" class="format-b" data-act="format" data-f="' + f + '" aria-pressed="' + (actuel === f) + '">' + ic + '<span>' + txt + '</span></button>';
+    return '<div class="format" role="group" aria-label="Format d’affichage">' +
+      b('pc', 'PC', svg('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>', 17)) +
+      b('telephone', 'Téléphone', svg('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>', 17)) + '</div>';
+  }
+  function changerFormat(f, hash) {
+    S.store.flush();
+    const base = location.pathname;
+    location.href = base + (f === 'telephone' ? '?format=telephone' : '') + (hash != null ? hash : location.hash);
+  }
+  /* Vue « téléphone » sur PC : l'application tourne dans un cadre de 390 × 844 */
+  let vitrineHash = location.hash || '#/accueil';
+  function vitrine() {
+    document.body.classList.add('vitrine-page');
+    document.title = 'JALON by Astridsen · format téléphone';
+    app.innerHTML = '<div class="vitrine"><header class="vitrine-barre">' +
+      '<span class="marque">' + LOGO + '<span class="marque-txt"><span class="marque-nom">JALON</span><span class="marque-by">by Astridsen</span></span></span>' +
+      '<span class="client">Format téléphone</span>' +
+      '<span class="vitrine-actions">' + btn('Visite guidée', 'data-act="vitrineGuide" data-g="presentation"', 'petit vitrine-g') + btn('Ma première étude', 'data-act="vitrineGuide" data-g="technicien"', 'petit vitrine-g') + '</span>' +
+      formatSwitch('telephone') + '</header>' +
+      '<div class="vitrine-scene"><div class="tel"><div class="tel-ecran"><iframe id="tel-app" title="JALON au format téléphone" src="index.html?cadre=1' + esc(vitrineHash) + '"></iframe></div></div></div>' +
+      '<p class="vitrine-note">Même application et mêmes données qu’au format PC. Cliquez et faites défiler comme avec le doigt.</p></div>';
+    const ajuster = () => {
+      const sc = app.querySelector('.vitrine-scene'); if (!sc) return;
+      const dispo = window.innerHeight - sc.getBoundingClientRect().top - 44;
+      const k = Math.max(0.5, Math.min(1, dispo / 872, (window.innerWidth - 32) / 418));
+      sc.style.setProperty('--k', k.toFixed(3));
+    };
+    ajuster(); window.addEventListener('resize', ajuster);
+    window.addEventListener('message', (ev) => {
+      const f = document.getElementById('tel-app');
+      if (!f || ev.source !== f.contentWindow || !ev.data || ev.data.jalon !== 'hash') return;
+      vitrineHash = String(ev.data.hash || '#/accueil');
+      if (/^#\/[\w\/-]*$/.test(vitrineHash)) history.replaceState(null, '', '?format=telephone' + vitrineHash);
+    });
+  }
+  /* Dans le cadre : signale l'écran affiché et reçoit les demandes de visite guidée */
+  if (ENCADRE) {
+    window.addEventListener('message', (ev) => {
+      if (ev.source !== window.parent || !ev.data || ev.data.jalon !== 'guide') return;
+      lancerGuide(ev.data.g === 'technicien' ? 'technicien' : 'presentation');
+    });
+  }
+  function lancerGuide(g) {
+    if (!me) { me = user(g === 'technicien' ? 'kb' : 'sd'); S.store.setUser(me.id); render(); }
+    S.guide.lancer(g);
   }
 
   function tete(titre, sous, actions, retour) {
@@ -176,7 +234,7 @@
   function vConnexion() {
     const groupe = (role, titre) => '<h2 class="sous-titre">' + titre + '</h2><div class="profils">' + db.users.filter((u) => u.role === role).map((u) =>
       '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u, 'grand') + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + ', ' + esc(u.secteur) + '</small></span>' + I.suite + '</button>').join('') + '</div>';
-    return '<div class="connexion"><div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">JALON</p><p class="marque-by">by Astridsen</p></div></div>' +
+    return '<div class="connexion">' + (mqDesk.matches ? '<div class="connexion-format">' + formatSwitch('pc') + '</div>' : '') + '<div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">JALON</p><p class="marque-by">by Astridsen</p></div></div>' +
       '<h1>Études terrain CIRCET</h1><p class="sous">Agenda des visites, saisie sur site, édition et suivi des études. Choisissez votre profil pour commencer.</p>' +
       '<button type="button" class="guide-btn large" data-act="guide" data-g="presentation">' + svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>', 26) + '<span><b>Découvrir JALON</b><small>Visite guidée de 2 minutes, sans rien saisir</small></span></button>' +
       groupe('tech', 'Techniciens d’études') + groupe('charge', 'Chargés d’affaires') + groupe('resp', 'Encadrement') +
@@ -1262,9 +1320,10 @@
   const TITRES = { accueil: 'Accueil', agenda: 'Agenda', affaires: 'Affaires', affaire: 'Affaire', saisie: 'Saisie', etudes: 'Études et rapports', doc: 'Étude', rapport: 'Compte rendu', pilotage: 'Pilotage', profil: 'Profil' };
 
   function render() {
+    if (VITRINE) return;
     const r = route();
     document.body.classList.toggle('desk', mqDesk.matches);
-    if (!me) { app.innerHTML = vConnexion(); document.title = 'JALON by Astridsen'; return; }
+    if (!me) { app.innerHTML = vConnexion(); document.title = 'JALON by Astridsen'; if (ENCADRE) window.parent.postMessage({ jalon: 'hash', hash: location.hash }, '*'); return; }
     if (r.name !== 'saisie') saisieCtx = null;
     let html;
     try { html = (VUES[r.name] || vAccueil)(r); }
@@ -1273,6 +1332,7 @@
     if (S.annot) S.annot.ajuster(app);
     const pon = app.querySelector('.sec-puces .on'); if (pon) { const nv = pon.parentNode; nv.scrollLeft = pon.getBoundingClientRect().left - nv.getBoundingClientRect().left + nv.scrollLeft - 16; }
     document.title = (TITRES[r.name] || 'Accueil') + ' · JALON by Astridsen';
+    if (ENCADRE) window.parent.postMessage({ jalon: 'hash', hash: location.hash }, '*');
   }
   function renderKeep() {
     setTimeout(() => {
@@ -1300,7 +1360,9 @@
     if (!b || b.disabled || b.tagName === 'INPUT') return;
     const act = b.dataset.act;
     if (act === 'fermerDlg') { fermerDlg(); return; }
-    if (act === 'guide') { if (!me) { me = user(b.dataset.g === 'technicien' ? 'kb' : 'sd'); S.store.setUser(me.id); render(); } S.guide.lancer(b.dataset.g); return; }
+    if (act === 'guide') { lancerGuide(b.dataset.g); return; }
+    if (act === 'format') { if (b.getAttribute('aria-pressed') !== 'true') changerFormat(b.dataset.f, VITRINE ? vitrineHash : null); return; }
+    if (act === 'vitrineGuide') { const f = document.getElementById('tel-app'); if (f && f.contentWindow) f.contentWindow.postMessage({ jalon: 'guide', g: b.dataset.g }, '*'); return; }
     if (act === 'connexion') { me = user(b.dataset.id); S.store.setUser(me.id); if (!location.hash || location.hash === '#/profil') location.hash = '#/accueil'; render(); window.scrollTo(0, 0); toast('Connecté en tant que ' + me.prenom + ' ' + me.nom + '.'); return; }
     if (act === 'deconnexion') { me = null; S.store.setUser(null); render(); return; }
     if (act === 'planifier') { dlgPlanifier({ affaire: b.dataset.affaire, visite: b.dataset.visite, date: b.dataset.date, tech: b.dataset.tech }); return; }
@@ -1458,8 +1520,11 @@
   /* Démarrage */
   const uid0 = S.store.getUser();
   me = uid0 ? user(uid0) : null;
-  app.innerHTML = '<p class="chargement">Chargement de JALON…</p>';
-  S.store.pret(db).then(render, render);
+  if (VITRINE) vitrine();
+  else {
+    app.innerHTML = '<p class="chargement">Chargement de JALON…</p>';
+    S.store.pret(db).then(render, render);
+  }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
