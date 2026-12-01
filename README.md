@@ -56,7 +56,7 @@ Sur ordinateur, le bouton **PC / Téléphone** de la barre du haut (et de l'écr
 
 ## Données
 
-Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px) dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.
+Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px), signatures et logos dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.
 
 L'application fonctionne **hors ligne** après une première visite, ce qui est utile en sous-sol ou dans un parking sans réseau (service worker `sw.js`).
 

@@ -513,7 +513,7 @@
         const bloc = (k, lib) => {
           const s = d.signatures[k];
           return '<section class="panneau pad"><div class="ligne"><strong>' + lib + '</strong>' + (s ? '<span class="tag t-ok">Signé</span>' : '<span class="tag t-neutre">À signer</span>') + '</div>' +
-            (s ? '<img class="sign-img" src="' + s.img + '" alt="Signature ' + esc(lib) + '"><p class="small">' + esc(s.nom || '') + ', le ' + U.frStamp(s.at) + '</p>' : '') +
+            (s ? '<img class="sign-img" src="' + SONDE.img(s.img) + '" alt="Signature ' + esc(lib) + '"><p class="small">' + esc(s.nom || '') + ', le ' + U.frStamp(s.at) + '</p>' : '') +
             '<div class="rang-btn"><button type="button" class="btn ' + (s ? 'secondaire' : 'primaire') + ' petit" data-act="signer" data-k="' + k + '" data-lib="' + esc(lib) + '">' + (s ? 'Signer à nouveau' : 'Signer') + '</button>' +
             (s ? '<button type="button" class="btn discret petit danger" data-act="delSign" data-k="' + k + '">Effacer</button>' : '') + '</div></section>';
         };
@@ -543,8 +543,8 @@
       const pied = 'Visio-' + esc(a.ref) + ' ' + esc(a.adresse) + ' ' + esc(villeSansCP(a.ville));
       const page = (orient, inner, cls) => '<section class="feuille ' + orient + (cls ? ' ' + cls : '') + '"><div class="f-corps">' + inner + '</div><footer class="f-pied"><span>' + pied + '</span><span class="f-num"></span></footer></section>';
       const etat = (e) => '<div class="f-etat">' + ETATP[e] + '</div>';
-      const logo = (img, txt) => img ? '<img src="' + img + '" alt="">' : '<span>' + esc(String(txt || '').split('\n')[0]) + '</span>';
-      const sign = (k, lib, sous) => { const s = d.signatures[k]; return '<td><b>' + lib + '</b><small>' + sous + '</small>' + (s ? '<img src="' + s.img + '" alt="Signature"><small>' + esc(s.nom || '') + '</small>' : '') + '</td>'; };
+      const logo = (img, txt) => img ? '<img src="' + SONDE.img(img) + '" alt="">' : '<span>' + esc(String(txt || '').split('\n')[0]) + '</span>';
+      const sign = (k, lib, sous) => { const s = d.signatures[k]; return '<td><b>' + lib + '</b><small>' + sous + '</small>' + (s ? '<img src="' + SONDE.img(s.img) + '" alt="Signature"><small>' + esc(s.nom || '') + '</small>' : '') + '</td>'; };
       const pages = [];
       pages.push(page('portrait',
         '<div class="g-logos"><div class="g-logo">' + logo(R.logoG, I.moa.org) + '</div><div class="g-logo d">' + logo(R.logoD, I.be.org) + '</div></div>' +

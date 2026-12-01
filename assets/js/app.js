@@ -61,6 +61,9 @@
   function journal(aId, txt) { db.journal.push({ id: U.uid('j'), at: U.now(), userId: me.id, affaireId: aId, txt: txt }); }
   function persist() { if (saisieCtx) saisieCtx.a.modifieLe = U.now(); S.store.save(db); }
   S.photoURL = (id) => db.photos[id] || '';
+  /* Signatures et logos : rangés avec les photos (référence « ph-… »), ou image directe pour les anciennes données */
+  S.img = (v) => (v && /^ph-/.test(v) ? db.photos[v] || '' : v || '');
+  const rangerImage = (url) => { const id = U.uid('ph'); db.photos[id] = url; return id; };
   /* Accès utilisé par les visites guidées */
   S.app = {
     db: () => db, me: () => me, etat: (a) => etat(a), visitesDe: (id) => visitesDe(id), versionsDe: (id) => versionsDe(id),
@@ -258,7 +261,7 @@
       btn('Remettre la démo à zéro', 'data-act="reinit"', 'discret danger') + '</div></section>' +
       '<h2 class="sous-titre">Logos des études raccordement</h2><section class="panneau pad"><p class="small">Ils apparaissent en haut de la page de garde : maître d’ouvrage à gauche, votre entreprise à droite. Sans logo, le nom de l’organisme est écrit en toutes lettres.</p><div class="cols">' +
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
-        return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
+        return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + S.img(v) + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
       '<p class="note">JALON by Astridsen, version 2.9. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
@@ -1435,7 +1438,7 @@
       const k = b.dataset.k, a = saisieCtx.a, lib = b.dataset.lib;
       S.annot.signer({
         titre: 'Signature, ' + lib, nom: k === 'be' ? me.prenom + ' ' + me.nom : '',
-        onSave: (url, nom) => { ctx.d.signatures[k] = { img: url, nom: nom, at: U.now() }; journal(a.id, 'Signature ajoutée (' + lib + (nom ? ', ' + nom : '') + ')'); persist(); renderKeep(); toast('Signature enregistrée.'); }
+        onSave: (url, nom) => { ctx.d.signatures[k] = { img: rangerImage(url), nom: nom, at: U.now() }; journal(a.id, 'Signature ajoutée (' + lib + (nom ? ', ' + nom : '') + ')'); persist(); renderKeep(); toast('Signature enregistrée.'); }
       });
       return;
     }
@@ -1482,7 +1485,7 @@
       return;
     }
     if (t.dataset && t.dataset.logo && t.files && t.files[0]) {
-      imageLogo(t.files[0]).then((url) => { db.reglages = db.reglages || {}; db.reglages[t.dataset.logo] = url; persist(); render(); toast('Logo enregistré.'); }).catch(() => toast('Image illisible.', 'ko'));
+      imageLogo(t.files[0]).then((url) => { db.reglages = db.reglages || {}; db.reglages[t.dataset.logo] = rangerImage(url); persist(); render(); toast('Logo enregistré.'); }).catch(() => toast('Image illisible.', 'ko'));
       return;
     }
     if (!saisieCtx || !canSaisir(saisieCtx.a)) return;
@@ -1531,6 +1534,8 @@
   /* Démarrage */
   const uid0 = S.store.getUser();
   me = uid0 ? user(uid0) : null;
+  /* Demande au navigateur de ne pas effacer les photos quand l'appareil manque de place */
+  try { if (!VITRINE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignoré */ }
   if (VITRINE) vitrine();
   else {
     app.innerHTML = '<p class="chargement">Chargement de JALON…</p>';

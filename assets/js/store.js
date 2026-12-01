@@ -318,7 +318,7 @@
 
   function seed() {
     const T = U.today();
-    const db = { version: 3, racV2: true, racVierge: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
+    const db = { version: 3, racV2: true, racVierge: true, imgIdb: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
     const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
 
     /* type, réf, résidence, adresse, ville, client, tech, étape, décalage (jours), heure, options */
@@ -481,8 +481,24 @@
       write(db);
     }
     if (!db.racVierge) { nettoyerDemoRac(db); db.racVierge = true; write(db); }
+    if (!db.imgIdb) { rangerImages(db); db.imgIdb = true; write(db); }
     db.reglages = db.reglages || {};
     return db;
+  }
+  /* Signatures et logos rejoignent les photos (IndexedDB) : localStorage ne garde que leur référence */
+  function rangerImages(db) {
+    db.photos = db.photos || {};
+    const parUrl = {};
+    const ranger = (url) => {
+      if (typeof url !== 'string' || url.indexOf('data:') !== 0) return url;
+      if (!parUrl[url]) { parUrl[url] = U.uid('ph'); db.photos[parUrl[url]] = url; }
+      return parUrl[url];
+    };
+    const sign = (d) => { if (d && d.signatures) Object.keys(d.signatures).forEach((k) => { const sg = d.signatures[k]; if (sg && sg.img) sg.img = ranger(sg.img); }); };
+    db.affaires.forEach((a) => sign(a.data));
+    db.versions.forEach((v) => v.snap && sign(v.snap.d));
+    const r = db.reglages || {};
+    Object.keys(r).forEach((k) => { if (/^logo/.test(k)) r[k] = ranger(r[k]); });
   }
   /* Les photos vont dans IndexedDB (des centaines de Mo) ; le reste dans localStorage */
   let idb = null;
@@ -552,6 +568,7 @@
     const used = new Set();
     const scan = (d) => { (JSON.stringify(d || {}).match(/ph-[a-z0-9-]+/g) || []).forEach((id) => used.add(id)); };
     db.affaires.forEach((a) => scan(a.data));
+    scan(db.reglages);
     db.versions.forEach((v) => v.snap && scan(v.snap.d));
     Object.keys(db.photos).forEach((id) => { if (!used.has(id)) delete db.photos[id]; });
   }
