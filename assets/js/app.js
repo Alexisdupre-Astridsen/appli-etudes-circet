@@ -271,7 +271,7 @@
     let groupes = '';
     if (!global) {
       const pa = prochaine ? aff(prochaine.affaireId) : null;
-      const secPhoto = pa ? (pa.type === 'RAC' ? 'planches' : 'photos') : '';
+      const secPhoto = pa ? (pa.type === 'RAC' ? 'existant' : 'photos') : '';
       groupes += groupe('Sur le terrain', 'bleu', [
         pa ? { ic: IC.visite, titre: prochaine.statut === 'encours' ? 'Visite en cours' : 'Prochaine visite', desc: esc(pa.residence) + ', ' + esc(quand(prochaine)).toLowerCase(), href: lien('saisie', [pa.id]) }
           : { ic: IC.visite, titre: 'Prochaine visite', desc: 'Aucune visite à venir', href: lien('agenda') },
@@ -1210,6 +1210,7 @@
   function importerAffaire(obj) {
     const a = obj.affaire;
     if (!a || !a.id || !a.data || !M[a.type]) { toast('Ce fichier d’étude est incomplet.', 'ko'); return; }
+    if (a.type === 'RAC') { S.store.normRac(a.data); (obj.versions || []).forEach((v) => { if (v.snap) S.store.normRac(v.snap.d); }); }
     const ex = db.affaires.find((x) => x.id === a.id || x.ref === a.ref);
     const fusion = () => {
       if (ex) {
@@ -1334,9 +1335,10 @@
     if (act === 'step') { const v = Number(getP(ctx, b.dataset.path)) + Number(b.dataset.d); setP(ctx, b.dataset.path, Math.max(0, v)); persist(); renderKeep(); return; }
     if (act === 'set') { setP(ctx, b.dataset.path, b.dataset.v); persist(); renderKeep(); return; }
     if (act === 'annoter') {
-      const o = getP(ctx, b.dataset.path), a = saisieCtx.a, schema = !!b.dataset.schema || !o.photo;
+      const o = getP(ctx, b.dataset.path), a = saisieCtx.a, schema = b.dataset.mode === 'schema' || !!b.dataset.schema || !o.photo;
       S.annot.ouvrir({
         titre: b.dataset.titre || 'Annoter', src: o.photo ? db.photos[o.photo] : null, ratio: o.ratio, annots: o.annots, schema: schema,
+        mode: b.dataset.mode || (schema ? 'schema' : 'projete'), etat: b.dataset.etat || 'projete',
         onSave: (res) => { o.annots = res; journal(a.id, (schema ? 'Schéma dessiné' : 'Photo annotée') + (b.dataset.titre ? ' (' + b.dataset.titre + ')' : '')); persist(); renderKeep(); toast('Annotations enregistrées.'); }
       });
       return;
@@ -1396,14 +1398,20 @@
       return;
     }
     if (!saisieCtx || !canSaisir(saisieCtx.a)) return;
-    if (t.dataset && t.dataset.photo && t.files && t.files[0]) {
-      const ctx = saisieCtx.ctx, path = t.dataset.path, mode = t.dataset.photo, a = saisieCtx.a;
-      toast('Préparation de la photo…');
-      compresser(t.files[0], 1600).then((res) => {
-        const id = U.uid('ph'); db.photos[id] = res.url;
-        if (mode === 'set') { const o = getP(ctx, path); o.photo = id; o.ratio = res.ratio; o.annots = o.annots || []; }
-        else getP(ctx, path).push({ photo: id, ratio: res.ratio, lieu: '', annots: [] });
-        journal(a.id, 'Photo ajoutée'); persist(); renderKeep(); toast('Photo ajoutée. Touchez « Annoter » pour dessiner dessus.');
+    if (t.dataset && t.dataset.photo && t.files && t.files.length) {
+      const ctx = saisieCtx.ctx, path = t.dataset.path, mode = t.dataset.photo, a = saisieCtx.a, fichiers = Array.from(t.files);
+      toast(fichiers.length > 1 ? 'Préparation de ' + fichiers.length + ' photos…' : 'Préparation de la photo…');
+      Promise.all(fichiers.map((f) => compresser(f, 1600))).then((res) => {
+        res.forEach((r) => {
+          const id = U.uid('ph'); db.photos[id] = r.url;
+          if (mode === 'set') { const o = getP(ctx, path); o.photo = id; o.ratio = r.ratio; o.annots = o.annots || []; return; }
+          const L = getP(ctx, path), premiere = /existant$/.test(path) && !L.length;
+          L.push({ id: U.uid('vu'), photo: id, ratio: r.ratio, lieu: '', annots: [], adresse: premiere, demande: premiere, bandeau: '', pleine: false, nouvellePage: false });
+        });
+        t.value = '';
+        journal(a.id, U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + (/existant$/.test(path) ? ' (existant)' : /projete$/.test(path) ? ' (projeté)' : ''));
+        persist(); renderKeep();
+        toast(/existant$/.test(path) ? U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Commenter la photo » pour identifier l’existant.' : U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Dessiner » pour tracer câbles et coffrets.');
       }).catch((err) => toast('Photo non ajoutée : ' + err.message, 'ko'));
       return;
     }

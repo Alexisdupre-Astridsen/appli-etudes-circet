@@ -844,6 +844,33 @@ body.annot-ouvert { overflow: hidden; }
 }
 @media (max-width: 359px) { .tuile b { font-size: 16px; } .tuile small { font-size: 13.5px; } }
 
+
+/* ---------- Étude raccordement v2 : listes de photos, sortie matériel ---------- */
+.vues-liste { display: grid; gap: 14px; }
+.vue-carte { overflow: hidden; }
+.vue-titre { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vue-carte > .vue-ph { border-radius: 0; border: none; border-bottom: 1px solid var(--ligne); }
+.vue-options { border-top: 1px solid var(--ligne); }
+.vue-options .case { font-size: 14.5px; min-height: 46px; }
+.ajout-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lien.danger { color: var(--ko); }
+.mat-q { display: flex; align-items: center; gap: 8px; flex: none; }
+.mat-auto { font-style: normal; font-weight: 700; font-size: 13.5px; color: var(--ok); background: var(--ok-doux); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+@media (min-width: 1024px) { .vues-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+
+.annot-poignee { fill: #fff; stroke: #22D3EE; stroke-width: 4; cursor: nwse-resize; }
+.annot-b.pose { background: rgba(227, 38, 43, .25); border-color: #FF9C93; }
+.annot-saisie h3 { font: 600 20px var(--f-titre); }
+.annot-saisie select, .annot-saisie input:not([type=checkbox]) { width: 100%; min-height: 44px; font: 16px var(--f-texte); border: 1px solid var(--ligne-forte); border-radius: 8px; padding: 0 10px; background: #fff; }
+.annot-saisie label.annot-case { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; }
+.annot-saisie label.annot-case input { width: 22px; height: 22px; accent-color: var(--ko); }
+
+.f-photos.un.portrait { padding: 0 26cqw; }
+.f-mat-titre { display: flex; gap: 2.6cqw; }
+.f-pied { justify-content: center; }
+.f-num { position: absolute; right: 0; }
+.g-t td.vide-l { height: 3.2cqw; }
+
 /* ---------- Impression : seul le document sort ---------- */
 @media print {
   @page { margin: 12mm; }

@@ -27,7 +27,13 @@ Chaque action est tracée avec son auteur et son horodatage : planification, dé
 - **Étude REA** (réseau électrique auto, IRVE en copropriété) : places à desservir et préfinancement (70 %), tronçons communs, travées et REMBT, intensités et sections proposées, équilibrage des phases, liste de matériel.
 - **Étude colonne** : bilan de puissance avec foisonnement (NF C 14-100), intensité en pied de colonne, état de la colonne existante, préconisation et quantitatif estimatif.
 
-- **Étude raccordement** (augmentation de puissance, format « Visio » Enedis) : page de garde (version, lot, identification, intervenants, signatures), photo de façade avec la demande client, planches photos Existant / Projeté, travaux client et Enedis, schémas existant et projeté, sortie matériel avec les codes SERVAL. Le document sort en pages A4 portrait et paysage, prêtes à imprimer ou à enregistrer en PDF.
+- **Étude raccordement** (augmentation de puissance, format « Visio » Enedis) :
+  - **Photos existant**, autant que nécessaire : la première porte automatiquement le numéro d'affaire, l'adresse du projet et la demande client (couverture) ; chaque photo se commente avec des légendes fléchées pour identifier l'existant.
+  - **Photos projeté** : même principe, avec en plus le tracé des câbles, les coffrets à poser (ECP 3D Réseau, ECP 2D, C4…), les repères numérotés, les croix de dépose et un bandeau d'alerte (ex. « Consignation au poste »). Une photo de l'existant se reprend en projeté d'un geste.
+  - **Case libre du technicien** : informations complémentaires imprimées sur la page des travaux.
+  - **Synoptiques** existant et projeté dessinés avec des symboles (S35, SPCM, CCPC, Linky, C4, ECP…) et des câbles typés avec leur longueur.
+  - **Sortie matériel (DMR) automatique** : les équipements et câbles « à poser » du synoptique projeté remplissent la liste avec leurs codes SERVAL ; des quantités manuelles peuvent s'y ajouter.
+  - Document A4 portrait et paysage identique au modèle : page de garde, pages EXISTANT puis PROJETÉ (deux photos par page), travaux, synoptiques, « L. Sortie Matériel ».
 
 Les règles de calcul sont dans `assets/js/modeles.js`. Les sections proposées restent à valider par le référent.
 

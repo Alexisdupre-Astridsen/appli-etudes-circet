@@ -166,17 +166,60 @@
   };
   function demoPhoto(db, nom) { const id = 'ph-demo-' + nom; if (db && !db.photos[id]) db.photos[id] = ILLUS[nom](); return id; }
 
+  /* Symboles du synoptique et coffrets posés sur les photos, reliés au catalogue SERVAL (sortie matériel automatique) */
+  const SYMBOLES_RAC = [
+    { k: 'S35NIV', lib: 'S35\nNIV', forme: 'distrib', art: [['DISTRIB 200A S35 NIV CCPI CPF', 1]] },
+    { k: 'S35ARR', lib: 'S35\nARR', forme: 'distrib', art: [['DISTRIB 200A S35 ARR CCPI CPF', 1]] },
+    { k: 'DIST400', lib: 'Distrib.\n400A', forme: 'distrib', art: [['DISTRIB 400A de niveau DEPAGNE', 1]] },
+    { k: 'SPCM200', lib: 'SPCM\n200A', forme: 'spcm', art: [['SPCM Protection maximum 200A', 1]] },
+    { k: 'SPCM400', lib: 'SPCM\n400A', forme: 'spcm', art: [['SPCM Protection maximum 400A', 1]] },
+    { k: 'FUS', lib: '3 fusibles\n+ neutre', forme: 'fus', art: [['NEUTRE SPCM T2 ENTRAXE 115', 1], ['FUSIBLE SPCM T2 ENTRAXE 115', 3]] },
+    { k: 'CCPIM', lib: 'CCPI\nmono', forme: 'coffret', art: [['CCPI ENS CCPI MONO 60A DIST S35 TYPE CPF', 1]] },
+    { k: 'CCPIT', lib: 'CCPI\ntri', forme: 'coffret', art: [['CCPI ENS CCPI TRI 60A DIST S35 TYPE CPF', 1]] },
+    { k: 'CCPC', lib: 'CCPC\nSYNTH', forme: 'ccpc', art: [] },
+    { k: 'LINKYM', lib: 'Linky', forme: 'linky', art: [['LINKY MONO', 1]] },
+    { k: 'LINKYT', lib: 'Linky\ntri', forme: 'linky', art: [['LINKY TRI', 1]] },
+    { k: 'C4', lib: 'C4\n400A', forme: 'c4', art: [['C4 type 4', 1]] },
+    { k: 'C400', lib: 'C400\nP200', forme: 'c4', art: [['C400/P200/S20 + TLRPT + BOIT', 1]] },
+    { k: 'DISTRI4D', lib: 'Distri\n400A 4D', forme: 'coffret', art: [['Distri 300x400 400A 4D arrivée 240mm² + 3 départs 150mm²', 1]] },
+    { k: 'ECP3D', lib: 'ECP3D\nRéseau', forme: 'ecp', art: [] },
+    { k: 'ECP2D', lib: 'ECP\n2D', forme: 'ecp', art: [] },
+    { k: 'COFFRET', lib: 'Coffret', forme: 'coffret', art: [] },
+    { k: 'MASQUE', lib: '', forme: 'masque', art: [] }
+  ];
+  /* Types de câble : libellé affiché, article SERVAL correspondant (vide : ajouté en « autre article ») */
+  const CABLES_RAC = [
+    ['AR2V 3x240² + 1x70²', 'CABLE 3x240² + 1x70² AR2V ALLU'], ['AR2V 3x240² + 1x115²', ''], ['AR2V 3x150² + 1x70²', ''], ['AR2V 3x95² + 1x50²', ''],
+    ['RO2V 4x95² Cu', 'CABLE 4x95² RO2V CU'], ['AR2V 4x25²', 'CABLE 4x25² AR2V'], ['AR2V 2x25²', 'Câble 2x25² AR2V'], ['RO2V 4x16²', ''], ['RO2V 2x16²', '']
+  ];
+  SONDE.SYMBOLES_RAC = SYMBOLES_RAC;
+  SONDE.CABLES_RAC = CABLES_RAC;
+
+  function vueRac(photo, ratio, lieu, annots, opts) {
+    return Object.assign({ id: U.uid('vu'), photo: photo, ratio: ratio, lieu: lieu || '', annots: annots || [], adresse: false, demande: false, bandeau: '', pleine: false, nouvellePage: false }, opts || {});
+  }
+  /* Reprend une étude raccordement enregistrée avec l'ancienne organisation (couverture + planches) */
+  function normRac(d) {
+    if (!d || d.existant) return d;
+    d.v = 2; d.existant = []; d.projete = []; d.infoTech = d.infoTech || '';
+    if (d.couverture && d.couverture.photo) d.existant.push(vueRac(d.couverture.photo, d.couverture.ratio, '', d.couverture.annots, { adresse: true, demande: true }));
+    (d.planches || []).forEach((p) => p.vues.forEach((v, i) => {
+      (p.etat === 'existant' ? d.existant : d.projete).push(vueRac(v.photo, v.ratio, v.lieu, v.annots, { bandeau: i === 0 ? p.bandeau || '' : '', pleine: p.vues.length === 1, nouvellePage: i === 0 }));
+    }));
+    delete d.planches; delete d.couverture;
+    return d;
+  }
+
   function racData(o, db) {
     const d = {
-      titre: 'ÉTUDE - Augmentation de puissance', version: 'V-01', lot: o.lot || '', dateEdition: U.today(),
+      v: 2, titre: 'ÉTUDE - Augmentation de puissance', version: 'V-01', lot: o.lot || '', dateEdition: U.today(),
       cm: o.cm || '', escalier: '', accesMoyen: 'par le client', demande: o.demande || '',
       intervenants: {
         moa: { org: 'ENEDIS\nService Raccordement et Ingénierie', contact: '' },
         be: { org: 'CIRCET\nBureau d’études', contact: '' },
         syndic: { org: '', contact: '' }, client: { org: o.client || '', contact: '' }, autres: ''
       },
-      couverture: { photo: null, ratio: 0.72, annots: [] },
-      planches: [{ id: U.uid('pl'), etat: 'existant', bandeau: '', vues: [] }, { id: U.uid('pl'), etat: 'projete', bandeau: '', vues: [] }],
+      existant: [], projete: [], infoTech: '',
       travauxClient: [], travauxEnedisIntro: '', travauxEnedis: [],
       schemas: [{ id: U.uid('sc'), etat: 'existant', ratio: 0.62, annots: [] }, { id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: [] }],
       materiel: { q: MATERIEL_RAC.map(() => 0), extra: [], tout: true },
@@ -185,35 +228,35 @@
     };
     if (o.vierge) return d;
     const B = '#1E88E5', R = '#E3262B', M = '#E0229B';
+    const lg = (x, y, ax, ay, txt, c, g) => ({ t: 'legende', x, y, ax, ay, txt, c, g: !!g });
+    const eq = (k, x1, y1, x2, y2, pose, lib) => Object.assign({ t: 'equip', k, x1, y1, x2, y2, pose: !!pose }, lib ? { lib } : {});
+    const cb = (pts, type, long, pose) => ({ t: 'cable', pts, type: type || '', long: long || 0, pose: !!pose, c: pose ? R : B, w: 7 });
     d.lot = 'LOT 5'; d.cm = '1D002'; d.demande = 'Passage de C5 triphasé en C4 400A';
     d.intervenants.moa.contact = 'Chargé de projet raccordement';
     d.intervenants.be.contact = 'Technicien d’études CIRCET';
-    d.couverture = { photo: demoPhoto(db, 'facade'), ratio: 0.72, annots: [] };
-    d.planches = [
-      { id: U.uid('pl'), etat: 'existant', bandeau: '', vues: [
-        { photo: demoPhoto(db, 'hall'), ratio: 1.333, lieu: 'RDC : Hall d’entrée', annots: [
-          { t: 'texte', x: 560, y: 90, txt: 'S35 + 1 triphasé client\net un autre triphasé', c: B }, { t: 'fleche', x1: 600, y1: 175, x2: 500, y2: 260, c: B, w: 6 },
-          { t: 'texte', x: 40, y: 780, txt: 'SPCM 200A', c: B }, { t: 'fleche', x1: 190, y1: 790, x2: 440, y2: 620, c: B, w: 6 },
-          { t: 'texte', x: 760, y: 760, txt: 'SPCM 400A', c: B }, { t: 'fleche', x1: 790, y1: 770, x2: 700, y2: 640, c: B, w: 6 },
-          { t: 'texte', x: 700, y: 1060, txt: 'CCPC', c: B }, { t: 'fleche', x1: 705, y1: 1070, x2: 620, y2: 920, c: B, w: 6 }] },
-        { photo: demoPhoto(db, 'comptage'), ratio: 1.333, lieu: 'RDC : Commerce', annots: [
-          { t: 'texte', x: 380, y: 920, txt: 'Comptage triphasé du client', c: B }, { t: 'fleche', x1: 600, y1: 920, x2: 650, y2: 720, c: B, w: 6 }] }] },
-      { id: U.uid('pl'), etat: 'projete', bandeau: 'Consignation au poste', vues: [
-        { photo: demoPhoto(db, 'hall'), ratio: 1.333, lieu: 'RDC : Hall d’entrée', annots: [
-          { t: 'texte', x: 30, y: 90, txt: 'On dépose le CCPI triphasé du\nclient avec le câble 4x16²/8m', c: R }, { t: 'fleche', x1: 300, y1: 170, x2: 420, y2: 260, c: R, w: 6 },
-          { t: 'croix', x1: 470, y1: 730, x2: 650, y2: 980, c: R, w: 8 },
-          { t: 'trait', c: R, w: 9, pts: [[590, 700], [590, 760], [600, 1000], [560, 1110], [420, 1150], [200, 1150], [130, 1150]] },
-          { t: 'repere', x: 130, y: 1150, n: 1, c: M },
-          { t: 'texte', x: 30, y: 560, txt: 'On dépose le câble existant et on pose\nun nouveau coffret ECP 3D Réseau', c: R }, { t: 'fleche', x1: 330, y1: 640, x2: 560, y2: 820, c: R, w: 6 },
-          { t: 'texte', x: 680, y: 1010, txt: 'On dépose le CCPC', c: R }] },
-        { photo: demoPhoto(db, 'comptage'), ratio: 1.333, lieu: 'RDC : Commerce', annots: [
-          { t: 'croix', x1: 550, y1: 360, x2: 760, y2: 840, c: R, w: 9 }, { t: 'texte', x: 300, y: 930, txt: 'On dépose le comptage triphasé', c: R }] }] },
-      { id: U.uid('pl'), etat: 'projete', bandeau: '', vues: [
-        { photo: demoPhoto(db, 'soussol'), ratio: 1.333, lieu: 'R-1 : Sous-sol commerce', annots: [
-          { t: 'trait', c: R, w: 9, pts: [[0, 360], [200, 380], [420, 430], [600, 470]] }, { t: 'repere', x: 600, y: 470, n: 2, c: M },
-          { t: 'boite', x1: 330, y1: 640, x2: 690, y2: 960, txt: 'C4 400A\ntype 4', f: '#F6D58E', c: '#333', w: 3 }, { t: 'ligne', x1: 600, y1: 470, x2: 600, y2: 640, c: R, w: 9 },
-          { t: 'texte', x: 300, y: 1160, txt: 'On pose un C4 400A type 4', c: R }] }] }
+    const hall = demoPhoto(db, 'hall'), compt = demoPhoto(db, 'comptage');
+    d.existant = [
+      vueRac(demoPhoto(db, 'facade'), 0.72, '', [], { adresse: true, demande: true }),
+      vueRac(hall, 1.333, 'RDC : Hall d’entrée', [
+        lg(560, 90, 500, 260, 'S35 + 1 triphasé client\net un autre triphasé', B), lg(40, 780, 440, 620, 'SPCM 200A', B),
+        lg(760, 760, 700, 640, 'SPCM 400A', B), lg(700, 1060, 620, 920, 'CCPC', B)]),
+      vueRac(compt, 1.333, 'RDC : Commerce', [lg(380, 920, 650, 720, 'Comptage triphasé du client', B)])
     ];
+    d.projete = [
+      vueRac(hall, 1.333, 'RDC : Hall d’entrée', [
+        lg(30, 90, 420, 260, 'On dépose le CCPI triphasé du\nclient avec le câble 4x16²/8m', R),
+        { t: 'croix', x1: 470, y1: 730, x2: 650, y2: 980, c: R, w: 8 },
+        { t: 'trait', c: R, w: 9, pts: [[590, 700], [590, 760], [600, 1000], [560, 1090], [420, 1120], [240, 1120], [150, 1100]] },
+        eq('ECP3D', 40, 880, 210, 1090, true), { t: 'repere', x: 150, y: 1100, n: 1, c: M },
+        lg(30, 560, 560, 820, 'On dépose le câble existant et on pose\nun nouveau coffret ECP 3D Réseau au SPCM', R),
+        lg(680, 1010, 600, 900, 'On dépose le CCPC', R), lg(300, 1200, 330, 1122, 'Câble AR2V 3x240² + 1x70²/5m', R, true)], { bandeau: 'Consignation au poste' }),
+      vueRac(compt, 1.333, 'RDC : Commerce', [{ t: 'croix', x1: 550, y1: 360, x2: 760, y2: 840, c: R, w: 9 }, lg(300, 930, 650, 840, 'On dépose le comptage triphasé', R)]),
+      vueRac(demoPhoto(db, 'soussol'), 1.333, 'R-1 : Sous-sol commerce', [
+        { t: 'trait', c: R, w: 9, pts: [[0, 360], [200, 380], [420, 430], [600, 470]] }, { t: 'repere', x: 600, y: 470, n: 2, c: M },
+        { t: 'ligne', x1: 600, y1: 470, x2: 600, y2: 640, c: R, w: 9 }, eq('C4', 400, 640, 760, 960, true, 'C4 400A\ntype 4'),
+        lg(300, 1160, 560, 960, 'On pose un C4 400A type 4', R)], { pleine: true })
+    ];
+    d.infoTech = 'Accès au sous-sol par le commerce, clés auprès du gérant.\nPrévoir la consignation au poste avant la reprise du pied de colonne.';
     d.travauxClient = [
       { txt: 'Pose d’un coffret ECP 2D et d’un coffret ECP 3D Réseau', rouge: false },
       { txt: 'Réalisation d’un percement de 110 mm en biais de l’intérieur du coffret ECP 3D Réseau à l’entrée de l’immeuble', rouge: false },
@@ -223,20 +266,19 @@
     d.travauxEnedis = [
       { txt: 'Consignation à réaliser au poste', rouge: true }, { txt: 'Dépose du CCPI triphasé avec le câble 4x16² sur 8 m', rouge: false },
       { txt: 'Dépose du comptage triphasé', rouge: false }, { txt: 'Dépose du CCPC', rouge: false }, { txt: 'Dépose du câble 3x150² + 1x70² sur 2 m', rouge: false },
-      { txt: 'Pose du câble AR2V 3x240² + 1x115² sur 12 m', rouge: false }, { txt: 'Pose d’un C4 400A type 4', rouge: false }
+      { txt: 'Pose du câble AR2V 3x240² + 1x70² sur 12 m', rouge: false }, { txt: 'Pose d’un C4 400A type 4', rouge: false }
     ];
-    const bx = (x1, y1, x2, y2, txt, f) => ({ t: 'boite', x1, y1, x2, y2, txt, f: f || '#fff', c: '#333', w: 3 });
-    const li = (x1, y1, x2, y2, c) => ({ t: 'ligne', x1, y1, x2, y2, c: c || B, w: 7 });
-    const lb = (x, y, txt) => ({ t: 'texte', x, y, txt, c: '#FFFFFF' });
-    const commun = [li(470, 20, 470, 190), li(610, 20, 610, 330), li(530, 250, 740, 250), li(740, 250, 740, 280), bx(410, 190, 530, 330, 'S35\nNIV'), bx(410, 330, 530, 450, 'SPCM'), bx(550, 330, 670, 450, 'SPCM'), bx(700, 280, 790, 370, 'Linky', '#B9E36B')];
+    const colonne = [cb([[470, 20], [470, 190]]), cb([[610, 20], [610, 330]]), cb([[530, 250], [740, 250], [740, 280]]),
+      eq('S35NIV', 410, 190, 530, 330), eq('SPCM200', 410, 330, 530, 460), eq('SPCM400', 550, 330, 670, 460), eq('LINKYM', 700, 280, 780, 380)];
     d.schemas = [
-      { id: U.uid('sc'), etat: 'existant', ratio: 0.62, annots: commun.concat([li(410, 280, 190, 280), li(190, 280, 190, 320), bx(150, 320, 230, 420, 'Linky', '#B9E36B'), lb(220, 236, 'RO2V 4x16²/8m'),
-        bx(560, 450, 660, 520, 'CCPC\nSYNTH'), li(610, 520, 610, 570), li(610, 570, 200, 570), lb(230, 580, 'Ar2v 3x150² + 1x70²/2m')]) },
-      { id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: commun.concat([li(610, 450, 610, 570, R), li(610, 570, 190, 570, R), li(190, 570, 190, 530, R), bx(140, 430, 240, 530, 'ECP3D\nRéseau'), lb(280, 580, 'Ar2v 3x240² + 1x115²/5m'),
-        bx(820, 150, 940, 250, 'C4\n400A', '#F6D58E'), li(880, 250, 880, 330, R), li(880, 330, 960, 330, R), li(960, 330, 960, 470, R), bx(900, 470, 980, 580, 'ECP\n2D'), lb(700, 90, 'Ar2v 3x240² + 1x115²/7m')]) }
+      { id: U.uid('sc'), etat: 'existant', ratio: 0.62, annots: colonne.concat([
+        cb([[410, 280], [190, 280], [190, 320]], 'RO2V 4x16²', 8), eq('LINKYT', 150, 320, 230, 420),
+        eq('CCPC', 560, 460, 660, 560), cb([[610, 560], [610, 590], [190, 590]], 'AR2V 3x150² + 1x70²', 2)]) },
+      { id: U.uid('sc'), etat: 'projete', ratio: 0.62, annots: colonne.concat([
+        eq('FUS', 420, 470, 480, 520, true), eq('FUS', 560, 470, 620, 520, true),
+        cb([[610, 460], [610, 590], [190, 590], [190, 540]], 'AR2V 3x240² + 1x70²', 5, true), eq('ECP3D', 140, 430, 240, 540, true),
+        eq('C4', 820, 130, 940, 240, true), cb([[880, 240], [880, 330], [940, 330], [940, 470]], 'AR2V 3x240² + 1x70²', 7, true), eq('ECP2D', 900, 470, 980, 580, true)]) }
     ];
-    const q = d.materiel.q;
-    MATERIEL_RAC.forEach((m, k) => { if (/NEUTRE SPCM T2/.test(m[1])) q[k] = 2; if (/FUSIBLE SPCM T2/.test(m[1])) q[k] = 6; if (/3x240² \+ 1x70²/.test(m[1])) q[k] = 12; if (m[1] === 'C4 type 4') q[k] = 1; });
     return d;
   }
 
@@ -251,7 +293,7 @@
 
   function seed() {
     const T = U.today();
-    const db = { version: 3, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
+    const db = { version: 3, racV2: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
     const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
 
     /* type, réf, résidence, adresse, ville, client, tech, étape, décalage (jours), heure, options */
@@ -397,6 +439,12 @@
       db.version = 3;
       write(db);
     }
+    if (!db.racV2) {
+      db.affaires.forEach((a) => { if (a.type === 'RAC') normRac(a.data); });
+      db.versions.forEach((v) => { if (v.type === 'RAC' && v.snap) normRac(v.snap.d); });
+      db.racV2 = true;
+      write(db);
+    }
     db.reglages = db.reglages || {};
     return db;
   }
@@ -476,5 +524,5 @@
     return migrer(obj);
   }
 
-  SONDE.store = { load, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
+  SONDE.store = { normRac, load, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
 })();
