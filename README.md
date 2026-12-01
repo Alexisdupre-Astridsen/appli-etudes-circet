@@ -50,6 +50,10 @@ Sur la fiche affaire, **Partager l'étude** crée un fichier qui contient l'étu
 - **Visite guidée** (accueil, écran de connexion, profil) : tour de l'outil en 10 étapes pour une présentation, qui change d'écran et de profil tout seul (chargée d'affaires puis technicien) sans rien modifier.
 - **Ma première étude** : guide pas à pas d'un technicien sur sa propre étude raccordement (démarrer la visite, photos au trombone, écrire et dessiner, projeté, synoptique, sortie matériel, signature, édition). Chaque étape avance quand le geste est fait ; « Passer » permet d'avancer sans le faire.
 
+## Présenter depuis un PC : format PC ou téléphone
+
+Sur ordinateur, le bouton **PC / Téléphone** de la barre du haut (et de l'écran de connexion) affiche l'application dans un cadre de téléphone (390 × 844), avec les mêmes données. Les boutons « Visite guidée » et « Ma première étude » au-dessus du téléphone lancent les visites dans le cadre. Le lien `?format=telephone` ouvre directement ce format, pratique pour un partage d'écran Teams.
+
 ## Données
 
 Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px) dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.

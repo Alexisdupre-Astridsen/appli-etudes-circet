@@ -260,7 +260,7 @@
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
         return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
-      '<p class="note">JALON by Astridsen, version 2.8. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<p class="note">JALON by Astridsen, version 2.9. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
 
@@ -793,9 +793,7 @@
       band += '<div class="bandeau ko"><p>' + I.alerte + ' Reprise demandée par ' + esc(nomU(rep && rep.userId)) + ' : « ' + esc(rep && rep.commentaire) + ' »</p></div>';
     }
 
-    const lblEdit = last && last.statut === 'editee' ? 'Mettre à jour l’étude ' + ind(nextIdx) : 'Éditer l’étude ' + ind(nextIdx);
-    const raison = ro ? '' : !visOk ? 'Démarrez la visite pour éditer l’étude' : K.errs ? U.plural(K.errs, 'point bloquant') + ' à corriger' : K.warns ? U.plural(K.warns, 'avertissement') + ', édition possible' : 'Tous les contrôles sont au vert';
-    const boutonEdit = ro ? '' : '<div class="edition"><button type="button" class="btn primaire large" data-act="editer"' + (K.errs || !visOk ? ' disabled' : '') + '>' + lblEdit + '</button><small>' + raison + '</small></div>';
+    const boutonEdit = boutonEdition(a, K);
 
     const navSec = '<nav class="sec-nav" aria-label="Sections de l’étude">' +
       '<a class="sec-lien' + (!sec ? ' on' : '') + '" href="' + lien('saisie', [a.id]) + '"' + (!sec ? ' aria-current="page"' : '') + '><span class="n">' + I.check.replace('16', '14').replace('16', '14') + '</span><span class="sec-t">Vue d’ensemble</span></a>' +
@@ -858,13 +856,26 @@
       '<h2 class="sous-titre">Aperçu du document</h2>' + modele(a).doc(ctx, K, metaBrouillon(a), photoDoc);
   }
   let apercuTimer = null;
+  /* Bouton « Éditer l'étude » et sa raison, recalculés à chaque saisie */
+  function boutonEdition(a, K) {
+    if (!canSaisir(a)) return '';
+    const last = derniere(a.id);
+    const nextIdx = last && last.statut === 'editee' ? last.indice : (last ? last.indice + 1 : 1);
+    const visOk = visitesDe(a.id).some((x) => x.statut === 'encours' || x.statut === 'realisee');
+    const lblEdit = last && last.statut === 'editee' ? 'Mettre à jour l’étude ' + ind(nextIdx) : 'Éditer l’étude ' + ind(nextIdx);
+    const raison = !visOk ? 'Démarrez la visite pour éditer l’étude' : K.errs ? U.plural(K.errs, 'point bloquant') + ' à corriger' : K.warns ? U.plural(K.warns, 'avertissement') + ', édition possible' : 'Tous les contrôles sont au vert';
+    return '<div class="edition"><button type="button" class="btn primaire large" data-act="editer"' + (K.errs || !visOk ? ' disabled' : '') + '>' + lblEdit + '</button><small>' + raison + '</small></div>';
+  }
   function rafraichirApercu() {
     clearTimeout(apercuTimer);
     apercuTimer = setTimeout(() => {
-      const el = document.getElementById('apercu');
-      if (!el || !saisieCtx) return;
+      if (!saisieCtx) return;
       const a = saisieCtx.a, K = modele(a).calc(saisieCtx.ctx);
-      const btnHtml = el.querySelector('.edition') ? el.querySelector('.edition').outerHTML : '';
+      const btnHtml = boutonEdition(a, K);
+      const barre = document.querySelector('.barre-action');
+      if (barre) barre.innerHTML = btnHtml;
+      const el = document.getElementById('apercu');
+      if (!el) return;
       const y = el.scrollTop;
       el.innerHTML = apercu(a, saisieCtx.ctx, K, btnHtml);
       if (S.annot) S.annot.ajuster(el);
@@ -1463,7 +1474,7 @@
         try {
           const obj = JSON.parse(rd.result);
           if (obj && obj.type === 'sonde-affaire') { importerAffaire(obj); return; }
-          db = S.store.importer(obj); me = user(me.id) || db.users[0]; render(); toast('Sauvegarde importée.');
+          db = S.store.importer(obj); S.store.save(db); me = user(me.id) || db.users[0]; S.store.setUser(me.id); render(); toast('Sauvegarde importée.');
         } catch (err) { toast(err.message && err.message.indexOf('JSON') < 0 ? err.message : 'Ce fichier n’est pas une étude ou une sauvegarde JALON.', 'ko'); }
         t.value = '';
       };
@@ -1488,7 +1499,7 @@
         t.value = '';
         journal(a.id, U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + (/existant$/.test(path) ? ' (existant)' : /projete$/.test(path) ? ' (projeté)' : ''));
         persist(); renderKeep();
-        toast(/existant$/.test(path) ? U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Commenter la photo » pour identifier l’existant.' : U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Dessiner » pour tracer câbles et coffrets.');
+        toast(/existant$/.test(path) ? U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Écrire et dessiner » pour identifier l’existant.' : U.plural(res.length, 'photo') + ' ajoutée' + (res.length > 1 ? 's' : '') + '. Touchez « Dessiner câbles et coffrets » pour tracer les travaux.');
       }).catch((err) => toast('Photo non ajoutée : ' + err.message, 'ko'));
       return;
     }
@@ -1523,8 +1534,15 @@
   if (VITRINE) vitrine();
   else {
     app.innerHTML = '<p class="chargement">Chargement de JALON…</p>';
-    S.store.pret(db).then(render, render);
+    S.store.pret(db).then(render, render).then(() => { if (S.store.alerte()) toast(S.store.alerte(), 'ko'); });
   }
+  /* Un autre onglet a enregistré : on reprend ses données plutôt que de les écraser */
+  window.addEventListener('storage', (e) => {
+    if (VITRINE || e.key !== S.store.KEY || e.newValue == null) return;
+    if (document.querySelector('.annot') || (S.guide && S.guide.actif())) return;
+    db = S.store.recharger();
+    S.store.pret(db, true).then(() => { if (me) me = user(me.id); renderKeep(); });
+  });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

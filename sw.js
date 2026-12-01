@@ -1,7 +1,7 @@
 /* JALON : fonctionnement hors ligne (sous-sols, parkings sans réseau).
    Réseau d'abord, copie locale en secours : les mises à jour arrivent dès qu'il y a du réseau. */
-const CACHE = 'sonde-2.8.0';
-const COEUR = ['./', 'index.html', 'assets/css/app.css?v=2.8.0', 'assets/js/store.js?v=2.8.0', 'assets/js/modeles.js?v=2.8.0', 'assets/js/annot.js?v=2.8.0', 'assets/js/app.js?v=2.8.0', 'assets/js/guide.js?v=2.8.0', 'assets/icon.svg', 'manifest.webmanifest'];
+const CACHE = 'sonde-2.9.0';
+const COEUR = ['./', 'index.html', 'assets/css/app.css?v=2.9.0', 'assets/js/store.js?v=2.9.0', 'assets/js/modeles.js?v=2.9.0', 'assets/js/annot.js?v=2.9.0', 'assets/js/app.js?v=2.9.0', 'assets/js/guide.js?v=2.9.0', 'assets/icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting()));

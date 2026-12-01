@@ -909,8 +909,23 @@ body.annot-ouvert { overflow: hidden; }
 .guide-bulle.compacte { pointer-events: none; padding: 10px 12px 8px; gap: 5px; background: rgba(255, 255, 255, .95); }
 .guide-bulle.compacte button { pointer-events: auto; }
 .guide-bulle.compacte h3 { font-size: 17px; }
-.guide-bulle.compacte p:not(.guide-afaire) { font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.guide-bulle.compacte.geste p:not(.guide-afaire) { font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .guide-bulle.compacte .guide-prog { display: none; }
+@media (max-width: 1023px) {
+  /* Sur téléphone, dans l'éditeur, la bulle se réduit au titre et au geste à faire pour laisser voir la photo */
+  .guide-bulle.compacte { padding: 8px 12px; gap: 4px; }
+  .guide-bulle.compacte.geste .guide-texte { display: none; }
+  .guide-bulle.compacte .guide-tete { font-size: 11.5px; }
+  .guide-bulle.compacte h3 { font-size: 16px; }
+  .guide-bulle.compacte .guide-afaire { padding: 6px 9px; font-size: 13.5px !important; }
+  .guide-bulle.compacte .guide-b .btn { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  .guide-bulle.compacte.geste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .guide-bulle.compacte.geste .guide-tete, .guide-bulle.compacte.geste h3 { grid-column: 1 / -1; }
+  .guide-bulle.compacte.geste .guide-tete { margin-bottom: -4px; }
+  .guide-bulle.compacte.geste .guide-b { margin: 0; }
+  .guide-bulle.compacte.geste [data-g="prec"] { display: none; }
+}
+.guide-bulle.attente .guide-b .btn { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .guide-spot { transition: none; } }
 @media print { .guide { display: none !important; } }
 .guide.masque { display: none; }

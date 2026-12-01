@@ -444,16 +444,26 @@
   /* ---------- Persistance ---------- */
   const KEY = 'sonde.db.v2', KEY_USER = 'sonde.utilisateur';
   let memo = null, saveTimer = null, onError = null;
+  /* Si les données enregistrées sont illisibles et n'ont pas pu être mises de côté, on ne les écrase jamais */
+  let protege = false, alerte = null;
 
   function load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) { const db = JSON.parse(raw); if (db && (db.version === 2 || db.version === 3)) return migrer(db); }
-    } catch (e) { /* stockage indisponible : on travaille en mémoire */ }
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* stockage indisponible : on travaille en mémoire */ }
+    if (raw) {
+      try { const db = JSON.parse(raw); if (db && (db.version === 2 || db.version === 3)) return migrer(db); }
+      catch (e) { /* illisible : mis de côté ci-dessous */ }
+      /* Données illisibles ou d'une version plus récente : on les garde de côté au lieu de les écraser */
+      try { localStorage.setItem(KEY + '.secours', raw); alerte = 'Les données de cet appareil n’ont pas pu être lues : elles sont mises de côté et la démo est chargée.'; }
+      catch (e) { protege = true; alerte = 'Les données de cet appareil n’ont pas pu être lues. Rien ne sera enregistré pour ne pas les écraser : mettez JALON à jour.'; }
+      return seed();
+    }
     const db = seed();
     write(db);
     return db;
   }
+  /* Recharge les données écrites par un autre onglet, sans réécrire par-dessus */
+  function recharger() { clearTimeout(saveTimer); memo = null; return load(); }
   /* Mise à niveau des données enregistrées par une version précédente */
   function migrer(db) {
     if (db.version === 2) {
@@ -476,7 +486,7 @@
   }
   /* Les photos vont dans IndexedDB (des centaines de Mo) ; le reste dans localStorage */
   let idb = null;
-  const enIdb = new Set();
+  const enIdb = new Set(), enCours = new Set(), idbKo = new Set();
   function idbOuvrir() {
     return new Promise((res) => {
       try {
@@ -500,24 +510,39 @@
   }
   function syncIdb(db) {
     if (!idb) return;
+    const ajout = Object.keys(db.photos).filter((k) => !enIdb.has(k) && !enCours.has(k) && !idbKo.has(k));
+    const retrait = Array.from(enIdb).filter((k) => !db.photos[k]);
+    if (!ajout.length && !retrait.length) return;
     try {
-      const st = idb.transaction('photos', 'readwrite').objectStore('photos');
-      Object.keys(db.photos).forEach((k) => { if (!enIdb.has(k)) { st.put(db.photos[k], k); enIdb.add(k); } });
-      Array.from(enIdb).forEach((k) => { if (!db.photos[k]) { st.delete(k); enIdb.delete(k); } });
-    } catch (e) { if (onError) onError(e); }
+      const tx = idb.transaction('photos', 'readwrite'), st = tx.objectStore('photos');
+      ajout.forEach((k) => { st.put(db.photos[k], k); enCours.add(k); });
+      retrait.forEach((k) => { st.delete(k); enIdb.delete(k); });
+      tx.oncomplete = () => ajout.forEach((k) => { enCours.delete(k); enIdb.add(k); });
+      let signale = false;
+      tx.onabort = tx.onerror = () => {
+        if (signale) return; signale = true;
+        /* Échec (mémoire pleine) : les photos restent dans la copie localStorage pour ne pas être perdues */
+        ajout.forEach((k) => { enCours.delete(k); idbKo.add(k); });
+        if (onError) onError(tx.error);
+        if (memo) write(memo);
+      };
+    } catch (e) { ajout.forEach((k) => { enCours.delete(k); idbKo.add(k); }); if (onError) onError(e); }
   }
   /* À attendre avant le premier affichage : charge les photos et migre celles restées dans localStorage */
-  async function pret(db) {
-    idb = await idbOuvrir();
+  async function pret(db, sansEcrire) {
+    if (!idb) idb = await idbOuvrir();
     if (!idb) return db;
     const tout = await idbTout();
     Object.keys(tout).forEach((k) => { enIdb.add(k); if (!db.photos[k]) db.photos[k] = tout[k]; });
-    write(db);
+    if (!sansEcrire && !protege) write(db);
     return db;
   }
   function write(db) {
+    if (protege) return false;
     syncIdb(db);
-    try { localStorage.setItem(KEY, JSON.stringify(idb ? Object.assign({}, db, { photos: {} }) : db)); return true; }
+    let copie = db;
+    if (idb) { const ph = {}; idbKo.forEach((k) => { if (db.photos[k]) ph[k] = db.photos[k]; }); copie = Object.assign({}, db, { photos: ph }); }
+    try { localStorage.setItem(KEY, JSON.stringify(copie)); return true; }
     catch (e) { if (onError) onError(e); return false; }
   }
   function save(db) { memo = db; clearTimeout(saveTimer); saveTimer = setTimeout(() => { gcPhotos(memo); write(memo); }, 250); }
@@ -530,7 +555,7 @@
     db.versions.forEach((v) => v.snap && scan(v.snap.d));
     Object.keys(db.photos).forEach((id) => { if (!used.has(id)) delete db.photos[id]; });
   }
-  function reset() { const db = seed(); write(db); return db; }
+  function reset() { protege = false; const db = seed(); write(db); return db; }
   function getUser() { try { return localStorage.getItem(KEY_USER); } catch (e) { return null; } }
   function setUser(id) { try { if (id) localStorage.setItem(KEY_USER, id); else localStorage.removeItem(KEY_USER); } catch (e) { /* ignoré */ } }
   function usage(db) { let n = 0; try { n = (localStorage.getItem(KEY) || '').length; } catch (e) { /* ignoré */ } if (db && idb) n += U.sum(Object.keys(db.photos), (k) => db.photos[k].length); return n; }
@@ -546,9 +571,10 @@
     if (!obj || (obj.version !== 2 && obj.version !== 3) || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde JALON.');
     ['visites', 'versions', 'journal'].forEach((k) => { if (!Array.isArray(obj[k])) obj[k] = []; });
     obj.photos = obj.photos || {};
+    protege = false;
     write(obj);
     return migrer(obj);
   }
 
-  SONDE.store = { normRac, load, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
+  SONDE.store = { normRac, load, recharger, alerte: () => alerte, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
 })();

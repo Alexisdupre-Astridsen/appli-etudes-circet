@@ -233,8 +233,26 @@
     document.body.classList.remove('annot-ouvert');
     if (!parRetour && history.state && history.state.sondeAnnot) history.back();
   }
-  /* Bouton retour du téléphone : ferme l'éditeur en gardant les dessins */
-  window.addEventListener('popstate', () => { if (E) { const res = E.annots, cb = E.onSave; fermer(true); if (cb) cb(res); } });
+  /* Bouton retour du téléphone : ferme l'éditeur en gardant les dessins (s'il y en a de nouveaux) */
+  let apresRetour = null;
+  window.addEventListener('popstate', () => {
+    if (E) { const res = E.annots, cb = E.onSave, mod = E.modifie; fermer(true); if (cb && mod) cb(res); return; }
+    if (apresRetour) apresRetour();
+  });
+  /* Fermeture commandée (visites guidées) : sans question, et la promesse attend le retour dans l'historique */
+  function fermerAuto(enregistrer) {
+    return new Promise((ok) => {
+      if (!E) { ok(false); return; }
+      const res = E.annots, cb = E.onSave, mod = E.modifie, retour = history.state && history.state.sondeAnnot;
+      fermer(true);
+      if (enregistrer && cb && mod) cb(res);
+      if (!retour) { ok(true); return; }
+      let fini = false;
+      const fin = () => { if (fini) return; fini = true; apresRetour = null; setTimeout(() => ok(true), 30); };
+      apresRetour = fin; setTimeout(fin, 900);
+      history.back();
+    });
+  }
   function memo() { E.pile.push(JSON.stringify(E.annots)); if (E.pile.length > 60) E.pile.shift(); E.modifie = true; }
   const posePar = () => E.mode === 'projete' || (E.mode === 'schema' && E.etat === 'projete');
 
@@ -440,7 +458,7 @@
       return;
     }
     if (a === 'saisieNon') { E.saisie = null; dessiner(); return; }
-    if (a === 'terminer') { const res = E.annots, cb = E.onSave; fermer(); if (cb) cb(res); return; }
+    if (a === 'terminer') { const res = E.annots, cb = E.onSave, mod = E.modifie; fermer(); if (cb && mod) cb(res); return; }
     if (a === 'annuler') { if (E.modifie && !window.confirm('Abandonner les modifications de cette image ?')) return; fermer(); }
   }
   function clavier(e) {
@@ -474,5 +492,5 @@
     });
   }
 
-  SONDE.annot = { svg, ajuster, ouvrir, signer, hauteur, libCable };
+  SONDE.annot = { svg, ajuster, ouvrir, signer, hauteur, libCable, fermerAuto, ouvert: () => !!E };
 })();
