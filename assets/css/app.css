@@ -881,6 +881,40 @@ body.annot-ouvert { overflow: hidden; }
 .trombone:focus-within { outline: 3px solid var(--signal); outline-offset: 2px; }
 .vue-ph.schema .ph-manque { display: grid; place-items: center; height: 160px; color: var(--gris); }
 
+/* ---------- Visites guidées ---------- */
+.guides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.guide-btn { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--nuit); background: var(--nuit); color: #fff; font: inherit; cursor: pointer; }
+.guide-btn + .guide-btn { background: var(--surface); color: var(--nuit); }
+.guide-btn span { display: flex; flex-direction: column; min-width: 0; }
+.guide-btn b { font-size: 15.5px; }
+.guide-btn small { font-size: 13px; opacity: .8; line-height: 1.3; }
+.guide-btn.large { width: 100%; margin-top: 4px; }
+@media (max-width: 400px) { .guide-btn small { display: none; } }
+.guide { position: fixed; inset: 0; z-index: 400; pointer-events: none; }
+.guide-voile { position: fixed; inset: 0; background: rgba(15, 35, 64, .55); }
+.guide-spot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 4px var(--signal), 0 0 0 9999px rgba(15, 35, 64, .55); transition: left .25s, top .25s, width .25s, height .25s; }
+.guide.sur-editeur .guide-spot { box-shadow: 0 0 0 4px var(--signal), 0 0 0 9999px rgba(5, 12, 24, .35); }
+.guide-bulle { position: fixed; pointer-events: auto; background: #fff; color: var(--encre); border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 18px 50px rgba(15, 35, 64, .35); display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; }
+.guide-tete { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--gris); }
+.guide-x { width: 34px; height: 34px; border: none; background: none; font-size: 16px; color: var(--gris); cursor: pointer; border-radius: 8px; margin: -6px -8px -6px 0; }
+.guide-prog { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.guide-prog i { display: block; height: 100%; background: var(--signal); }
+.guide-bulle h3 { font: 600 21px/1.2 var(--f-titre); }
+.guide-bulle p { font-size: 15px; line-height: 1.45; }
+.guide-afaire { background: var(--signal-doux); color: var(--signal-fonce); border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: 14.5px !important; }
+.guide-afaire.fait { background: var(--ok-doux); color: var(--ok); }
+.guide-b { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
+.guide-b .btn.primaire { margin-left: auto; }
+/* Dans l'éditeur : bulle réduite qui laisse dessiner sur la photo */
+.guide-bulle.compacte { pointer-events: none; padding: 10px 12px 8px; gap: 5px; background: rgba(255, 255, 255, .95); }
+.guide-bulle.compacte button { pointer-events: auto; }
+.guide-bulle.compacte h3 { font-size: 17px; }
+.guide-bulle.compacte p:not(.guide-afaire) { font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.guide-bulle.compacte .guide-prog { display: none; }
+@media (prefers-reduced-motion: reduce) { .guide-spot { transition: none; } }
+@media print { .guide { display: none !important; } }
+.guide.masque { display: none; }
+
 /* ---------- Bandeau « Nouveau » ---------- */
 .nouveau { position: relative; display: flex; background: var(--signal-doux); border: 1.5px solid var(--signal); border-radius: 14px; }
 .nouveau a { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 48px 14px 16px; color: var(--encre); text-decoration: none; }

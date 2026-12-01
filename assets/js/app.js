@@ -55,6 +55,11 @@
   function journal(aId, txt) { db.journal.push({ id: U.uid('j'), at: U.now(), userId: me.id, affaireId: aId, txt: txt }); }
   function persist() { if (saisieCtx) saisieCtx.a.modifieLe = U.now(); S.store.save(db); }
   S.photoURL = (id) => db.photos[id] || '';
+  /* Accès utilisé par les visites guidées */
+  S.app = {
+    db: () => db, me: () => me, etat: (a) => etat(a), visitesDe: (id) => visitesDe(id), versionsDe: (id) => versionsDe(id),
+    setUser(id) { me = user(id); S.store.setUser(id); render(); }, render: () => render(), toast: (m, t) => toast(m, t)
+  };
   S.reglages = () => db.reglages || {};
   function avatar(u, s) { return u ? '<span class="avatar' + (s ? ' ' + s : '') + '" style="--c:' + u.couleur + '" title="' + esc(u.prenom + ' ' + u.nom) + '">' + ini(u) + '</span>' : '<span class="avatar vide" title="Non affecté">?</span>'; }
 
@@ -173,6 +178,7 @@
       '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u, 'grand') + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + ', ' + esc(u.secteur) + '</small></span>' + I.suite + '</button>').join('') + '</div>';
     return '<div class="connexion"><div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">JALON</p><p class="marque-by">by Astridsen</p></div></div>' +
       '<h1>Études terrain CIRCET</h1><p class="sous">Agenda des visites, saisie sur site, édition et suivi des études. Choisissez votre profil pour commencer.</p>' +
+      '<button type="button" class="guide-btn large" data-act="guide" data-g="presentation">' + svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>', 26) + '<span><b>Découvrir JALON</b><small>Visite guidée de 2 minutes, sans rien saisir</small></span></button>' +
       groupe('tech', 'Techniciens d’études') + groupe('charge', 'Chargés d’affaires') + groupe('resp', 'Encadrement') +
       '<p class="note">Version de démonstration : les affaires sont fictives et les données restent sur cet appareil.</p></div>';
   }
@@ -184,6 +190,7 @@
       '<section class="panneau pad ident-profil">' + avatar(me, 'grand') + '<div><b>' + esc(me.prenom + ' ' + me.nom) + '</b><p class="small">' + esc(S.ROLES[me.role].nom) + '. ' +
       (estTech() ? 'Vous saisissez vos visites et éditez vos études ; la validation revient au chargé d’affaires.' : 'Vous planifiez les visites, validez et envoyez les études.') + '</p></div>' +
       btn('Se déconnecter', 'data-act="deconnexion"', 'secondaire', I.sortie) + '</section>' +
+      '<h2 class="sous-titre">Visites guidées</h2><div class="rang-btn">' + btn('Visite de présentation', 'data-act="guide" data-g="presentation"', 'secondaire') + btn('Guide : ma première étude', 'data-act="guide" data-g="technicien"', 'secondaire') + '</div>' +
       '<h2 class="sous-titre">Changer de profil</h2><div class="profils">' + autres.map((u) =>
         '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u) + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + '</small></span>' + I.suite + '</button>').join('') + '</div>' +
       '<h2 class="sous-titre">Données de cet appareil</h2><section class="panneau pad">' +
@@ -195,7 +202,7 @@
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
         return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + v + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
-      '<p class="note">JALON by Astridsen, version 2.7. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<p class="note">JALON by Astridsen, version 2.8. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
 
@@ -320,10 +327,12 @@
     const exRac = db.affaires.find((a) => a.type === 'RAC' && (global || a.techId === me.id)) || db.affaires.find((a) => a.type === 'RAC');
     const nouveau = vuNouveau ? '' : '<div class="nouveau"><a href="' + (exRac ? lien('saisie', [exRac.id, 'existant']) : lien('affaires', [], { y: 'RAC' })) + '"><b>Nouveau : étude raccordement</b><span>Ajoutez vos photos avec le trombone, écrivez et dessinez dessus (traits, ronds, carrés, câbles, coffrets), dessinez le synoptique : la sortie matériel SERVAL se remplit seule. Essayer</span></a>' +
       '<button type="button" class="nouveau-x" data-act="vuNouveau" aria-label="Masquer ce message">✕</button></div>';
+    const guides = '<div class="guides"><button type="button" class="guide-btn" data-act="guide" data-g="presentation">' + svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>', 26) + '<span><b>Visite guidée</b><small>Présenter JALON en 2 minutes</small></span></button>' +
+      '<button type="button" class="guide-btn" data-act="guide" data-g="technicien">' + svg('<path d="M4 19.5V6a2 2 0 0 1 2-2h12v14H6a2 2 0 0 0-2 2z"/><path d="M8 8h6M8 11h6"/>', 26) + '<span><b>Ma première étude</b><small>Guide pas à pas pour le technicien</small></span></button></div>';
     return '<div class="page accueil">' + nouveau +
       '<div class="accueil-tete"><div><h1>' + (now.getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' ' + esc(me.prenom) + '</h1><p class="sous">' + esc(jour.charAt(0).toUpperCase() + jour.slice(1)) + ', semaine ' + semaine + '</p></div>' +
       '<a class="btn secondaire petit" href="' + lien('profil') + '">Changer</a></div>' +
-      groupes +
+      guides + groupes +
       (pts.length ? '<section class="groupe g-rouge"><h2 class="groupe-titre">À faire maintenant</h2><div class="panneau">' + listeAlertes(pts.slice(0, 5)) + (pts.length > 5 ? '<a class="voir-tout" href="' + lien('pilotage') + '">Voir les ' + pts.length + ' points</a>' : '') + '</div></section>' : '') +
       '</div>';
   }
@@ -1291,6 +1300,7 @@
     if (!b || b.disabled || b.tagName === 'INPUT') return;
     const act = b.dataset.act;
     if (act === 'fermerDlg') { fermerDlg(); return; }
+    if (act === 'guide') { if (!me) { me = user(b.dataset.g === 'technicien' ? 'kb' : 'sd'); S.store.setUser(me.id); render(); } S.guide.lancer(b.dataset.g); return; }
     if (act === 'connexion') { me = user(b.dataset.id); S.store.setUser(me.id); if (!location.hash || location.hash === '#/profil') location.hash = '#/accueil'; render(); window.scrollTo(0, 0); toast('Connecté en tant que ' + me.prenom + ' ' + me.nom + '.'); return; }
     if (act === 'deconnexion') { me = null; S.store.setUser(null); render(); return; }
     if (act === 'planifier') { dlgPlanifier({ affaire: b.dataset.affaire, visite: b.dataset.visite, date: b.dataset.date, tech: b.dataset.tech }); return; }

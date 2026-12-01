@@ -45,6 +45,11 @@ Depuis le téléphone ou l'ordinateur (`assets/js/annot.js`) : trait libre, lign
 
 Sur la fiche affaire, **Partager l'étude** crée un fichier qui contient l'étude, ses photos, ses visites et son historique. Sur téléphone, il s'envoie directement par mail, Teams ou WhatsApp. Sur le PC, **Affaires > Importer une étude** le récupère. On peut alors tout modifier et repartager dans l'autre sens.
 
+## Visites guidées
+
+- **Visite guidée** (accueil, écran de connexion, profil) : tour de l'outil en 10 étapes pour une présentation, qui change d'écran et de profil tout seul (chargée d'affaires puis technicien) sans rien modifier.
+- **Ma première étude** : guide pas à pas d'un technicien sur sa propre étude raccordement (démarrer la visite, photos au trombone, écrire et dessiner, projeté, synoptique, sortie matériel, signature, édition). Chaque étape avance quand le geste est fait ; « Passer » permet d'avancer sans le faire.
+
 ## Données
 
 Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px) dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.
