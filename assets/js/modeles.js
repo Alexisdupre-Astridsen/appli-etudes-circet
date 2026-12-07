@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON by Astridsen : modèles d'étude (calculs, contrôles, sections de saisie, document).
    Les règles de calcul sont paramétrées ici ; les sections proposées sont à valider par le référent. */
 (function () {

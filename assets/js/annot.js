@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON by Astridsen : annotation des photos, dessin des synoptiques, signature.
    Les annotations sont des objets vectoriels (coordonnées sur une largeur de 1000) :
    elles restent modifiables sur téléphone comme sur ordinateur et s'impriment nettes.

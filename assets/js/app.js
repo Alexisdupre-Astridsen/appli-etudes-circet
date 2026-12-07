@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON by Astridsen : interface (navigation, vues, actions). */
 (function () {
   'use strict';
@@ -243,7 +244,8 @@
       '<h1>Études terrain CIRCET</h1><p class="sous">Agenda des visites, saisie sur site, édition et suivi des études. Choisissez votre profil pour commencer.</p>' +
       '<button type="button" class="guide-btn large" data-act="guide" data-g="presentation">' + svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>', 26) + '<span><b>Découvrir JALON</b><small>Visite guidée de 2 minutes, sans rien saisir</small></span></button>' +
       groupe('tech', 'Techniciens d’études') + groupe('charge', 'Chargés d’affaires') + groupe('resp', 'Encadrement') +
-      '<p class="note">Version de démonstration : les affaires sont fictives et les données restent sur cet appareil.</p></div>';
+      '<p class="note">Version de démonstration : les affaires sont fictives et les données restent sur cet appareil.</p>' +
+      '<p class="mention">© 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d’Astridsen.</p></div>';
   }
 
   function vProfil() {

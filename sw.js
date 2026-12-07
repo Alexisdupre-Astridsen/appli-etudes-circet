@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON : fonctionnement hors ligne (sous-sols, parkings sans réseau).
    Réseau d'abord, copie locale en secours : les mises à jour arrivent dès qu'il y a du réseau.
    Tout est servi par l'application elle-même : aucune ressource extérieure.

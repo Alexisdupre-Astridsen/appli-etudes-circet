@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON by Astridsen : visites guidées.
    « presentation » : tour rapide de l'outil pour une démonstration (change d'écran et de profil tout seul).
    « technicien » : accompagne un technicien pas à pas pour éditer sa première étude raccordement. */

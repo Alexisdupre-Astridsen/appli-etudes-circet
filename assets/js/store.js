@@ -1,3 +1,4 @@
+/* © 2026 Astridsen. Tous droits réservés. Logiciel confidentiel, toute copie, modification, diffusion ou rétro-ingénierie est interdite sans accord écrit d'Astridsen. */
 /* JALON by Astridsen : données, persistance et jeu de démonstration.
    Tout est enregistré dans le navigateur (localStorage) de l'appareil. */
 (function () {
