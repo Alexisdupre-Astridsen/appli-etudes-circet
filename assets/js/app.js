@@ -265,7 +265,7 @@
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
         return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + esc(S.img(v)) + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + esc(x[0]) + '" hidden></label>' +
           (v ? btn('Retirer', 'data-act="delLogo" data-k="' + esc(x[0]) + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
-      '<p class="note">JALON by Astridsen, version 2.9. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
+      '<p class="note">JALON by Astridsen, version 3.0. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
 
@@ -1419,7 +1419,7 @@
     if (act === 'reprise') { dlgReprise(b.dataset.version); return; }
     if (act === 'courriel') { courriel(db.versions.find((x) => x.id === b.dataset.version)); return; }
     if (act === 'imprimer') { const t0 = document.title; document.title = b.dataset.titre || t0; window.print(); setTimeout(() => { document.title = t0; }, 500); return; }
-    if (act === 'exporter') { S.store.flush(); telecharger('sonde-sauvegarde-' + U.today() + '.json', JSON.stringify(db), 'application/json'); toast('Sauvegarde exportée.'); return; }
+    if (act === 'exporter') { S.store.flush(); telecharger('JALON-sauvegarde-' + U.today() + '.json', JSON.stringify(db), 'application/json'); toast('Sauvegarde exportée.'); return; }
     if (act === 'reinit') { confirmer('Remettre la démo à zéro', 'Toutes les affaires, visites, études et photos de cet appareil seront remplacées par le jeu de démonstration.', 'Tout remettre à zéro', () => { db = S.store.reset(); toast('Démo remise à zéro.'); }, true); return; }
 
     if (act === 'partager') { partager(aff(b.dataset.affaire)); return; }
@@ -1558,7 +1558,7 @@
     S.store.pret(db, true).then(() => { if (me) me = user(me.id); renderKeep(); });
   });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) && !ENCADRE) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
 })();
