@@ -11,6 +11,6 @@
     "javascript-obfuscator": "5.10.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

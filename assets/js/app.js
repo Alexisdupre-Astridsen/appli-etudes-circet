@@ -198,7 +198,7 @@
       '<span class="client">Format téléphone</span>' +
       '<span class="vitrine-actions">' + btn('Visite guidée', 'data-act="vitrineGuide" data-g="presentation"', 'petit vitrine-g') + btn('Ma première étude', 'data-act="vitrineGuide" data-g="technicien"', 'petit vitrine-g') + '</span>' +
       formatSwitch('telephone') + '</header>' +
-      '<div class="vitrine-scene"><div class="tel"><div class="tel-ecran"><iframe id="tel-app" title="JALON au format téléphone" src="index.html?cadre=1' + esc(vitrineHash) + '"></iframe></div></div></div>' +
+      '<div class="vitrine-scene"><div class="tel"><div class="tel-ecran"><iframe id="tel-app" title="JALON au format téléphone" src="./?cadre=1' + esc(vitrineHash) + '"></iframe></div></div></div>' +
       '<p class="vitrine-note">Même application et mêmes données qu’au format PC. Cliquez et faites défiler comme avec le doigt.</p></div>';
     const ajuster = () => {
       const sc = app.querySelector('.vitrine-scene'); if (!sc) return;

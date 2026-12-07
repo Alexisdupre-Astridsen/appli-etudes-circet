@@ -8,7 +8,7 @@ const VERSION = '3.0.0';
 const CACHE = 'jalon-' + VERSION;
 const POLICES = ['barlow-latin-400', 'barlow-latin-500', 'barlow-latin-600', 'barlow-latin-700', 'barlow-condensed-latin-600', 'barlow-condensed-latin-700']
   .map((f) => 'assets/fonts/' + f + '-normal.woff2');
-const COEUR = ['./', 'index.html', 'assets/css/app.css?v=' + VERSION, 'assets/js/store.js?v=' + VERSION, 'assets/js/modeles.js?v=' + VERSION, 'assets/js/annot.js?v=' + VERSION,
+const COEUR = ['./', 'assets/css/app.css?v=' + VERSION, 'assets/js/store.js?v=' + VERSION, 'assets/js/modeles.js?v=' + VERSION, 'assets/js/annot.js?v=' + VERSION,
   'assets/js/app.js?v=' + VERSION, 'assets/js/guide.js?v=' + VERSION, 'assets/icon.svg', 'assets/icon-192.png', 'manifest.webmanifest'].concat(POLICES);
 
 /* Seule une vraie réponse de l'application entre dans le cache : pas de redirection, pas de page d'un autre site */
@@ -32,6 +32,6 @@ self.addEventListener('fetch', (e) => {
       if (gardable(res)) { const copie = res.clone(); caches.open(CACHE).then((c) => c.put(req, copie)); }
       /* Redirection (connexion expirée) ou erreur : transmise telle quelle au navigateur, sans toucher au cache */
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((r) => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined)))
+    }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((r) => r || (req.mode === 'navigate' ? caches.match('./') : undefined)))
   );
 });
