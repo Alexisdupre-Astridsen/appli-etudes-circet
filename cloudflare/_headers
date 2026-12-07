@@ -1,0 +1,9 @@
+# En-têtes de sécurité servis par Cloudflare Pages (copiés dans dist/ par « npm run build »)
+# frame-ancestors 'self' et SAMEORIGIN (au lieu de 'none' et DENY) : le bouton « PC / Téléphone » affiche
+# JALON dans un cadre de JALON. Aucun autre site ne peut afficher JALON dans un cadre.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex

@@ -2,7 +2,7 @@
 
 Outil d'études terrain conçu par Astridsen pour les équipes CIRCET : agenda des visites, saisie sur site, édition des études, validation, envoi à Enedis et pilotage.
 
-Application en ligne : https://alexisdupre-astridsen.github.io/appli-etudes-circet/
+Logiciel confidentiel © 2026 Astridsen, tous droits réservés (voir `LICENSE`). Accès réservé à Astridsen et aux personnes CIRCET autorisées : l'application est servie par Cloudflare Pages derrière Cloudflare Access (code reçu par mail).
 
 ## Ce que fait l'application
 
@@ -54,6 +54,13 @@ Sur la fiche affaire, **Partager l'étude** crée un fichier qui contient l'étu
 
 Sur ordinateur, le bouton **PC / Téléphone** de la barre du haut (et de l'écran de connexion) affiche l'application dans un cadre de téléphone (390 × 844), avec les mêmes données. Les boutons « Visite guidée » et « Ma première étude » au-dessus du téléphone lancent les visites dans le cadre. Le lien `?format=telephone` ouvre directement ce format, pratique pour un partage d'écran Teams.
 
+## Sécurité
+
+- **Fichiers reçus** : une sauvegarde ou une étude partagée est contrôlée avant import (`store.controler`) : identifiants, couleurs, types d'étude, statuts, dates, nombres, cases à cocher, listes de choix, images et taille (300 Mo pour une sauvegarde, 150 Mo pour une étude). Un fichier non conforme est refusé avec la raison. Tout le texte libre est échappé à l'affichage (`esc`).
+- **Aucune ressource extérieure** : polices, scripts et images sont servis par l'application.
+- **En-têtes** (`cloudflare/_headers`, copié dans `dist/`) : Content-Security-Policy stricte, X-Content-Type-Options, Referrer-Policy, X-Robots-Tag noindex. `frame-ancestors 'self'` et `X-Frame-Options: SAMEORIGIN` laissent le bouton « PC / Téléphone » afficher JALON dans un cadre de JALON, et interdisent tout autre site de l'encadrer.
+- **Hors ligne** : `sw.js` ne met jamais en cache une redirection (session Cloudflare Access expirée) ni une page d'un autre site.
+
 ## Données
 
 Version actuelle : les données sont enregistrées **dans le navigateur de l'appareil** : les fiches dans localStorage, les photos (compressées à 1600 px), signatures et logos dans IndexedDB, qui accepte plusieurs centaines de Mo. Le profil permet d'exporter et d'importer une sauvegarde JSON.
@@ -82,9 +89,19 @@ assets/js/store.js    données, persistance, jeu de démonstration
 assets/js/modeles.js  modèles d'étude REA, colonne et raccordement (calculs, contrôles, document)
 assets/js/annot.js    annotation des photos, dessin des schémas, signature
 assets/js/app.js      interface : navigation, vues, actions
+assets/js/guide.js    visites guidées
+assets/fonts/         polices Barlow (licence SIL OFL, voir OFL.txt)
+cloudflare/_headers   en-têtes de sécurité de la version en ligne
+scripts/build.mjs     construction de dist/ (code brouillé)
+LICENSE               licence propriétaire Astridsen
 ```
 
-Aucune étape de compilation : les fichiers sont servis tels quels par GitHub Pages.
+Le code reste lisible dans le dépôt. La version mise en ligne est construite par `npm run build` (`scripts/build.mjs`) : le site est copié dans `dist/` et `assets/js/*.js` est brouillé avec javascript-obfuscator (noms globaux conservés, chaînes encodées en base64). Cloudflare Pages lance cette commande à chaque envoi sur `main` et publie `dist/`.
+
+```
+npm install        # une fois
+npm run build      # crée dist/
+```
 
 ### Changer les couleurs
 
@@ -92,4 +109,4 @@ Les couleurs sont des variables en tête de `assets/css/app.css` (`--nuit`, `--s
 
 ### Publier une nouvelle version
 
-Après une modification de `app.css` ou des fichiers JavaScript, augmentez le numéro `?v=` dans `index.html` et `CACHE` dans `sw.js`, pour que les téléphones récupèrent la nouvelle version.
+Après une modification de `app.css` ou des fichiers JavaScript, augmentez le numéro `?v=` dans `index.html` et `VERSION` dans `sw.js` (et `version` dans `package.json`), pour que les téléphones récupèrent la nouvelle version.
