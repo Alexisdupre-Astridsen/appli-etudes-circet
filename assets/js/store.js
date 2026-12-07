@@ -102,9 +102,7 @@
       if (d.rembt.length) reps.push('CCPC extérieur', ...d.rembt.map((x) => x.id));
       reps.push('Point de terre');
       const manque = o.sansPhoto || [];
-      reps.forEach((r2, i) => { if (manque.indexOf(r2) < 0) d.demoPhotos[r2] = 1 + (i % 2); });
-    } else {
-      d.demoPhotos = {};
+      reps.forEach((r2, i) => { if (manque.indexOf(r2) < 0) d.photos[r2] = photosDemo(r2, i); });
     }
     return d;
   }
@@ -117,9 +115,24 @@
       imm: { niveaux: o.niveaux, logements: o.logements, puissance: o.puissance || 9, sg: o.sg || 12, comptage: o.comptage || 'palier' },
       col: { nature: o.nature || 'Colonne cuivre d’origine', etat: o.etat || 'vetuste', emplacement: 'Gaine palière', calibre: o.calibre || 160, coffretPied: true, hauteurNiveau: 2.9 },
       c: { dta: o.dta || 'confirmer', percements: o.niveaux, sous2m: 0, hMin: 2.5, hMax: 3.2, gaineClient: !!o.gaineClient, trappes: true },
-      photos: {},
-      demoPhotos: o.complet ? { 'Accès': 1, 'Pied de colonne': 2, 'Gaine palière': 2, 'Comptage': 1, 'Point de terre': 1 } : {}
+      photos: o.complet ? { 'Accès': photosDemo('Accès', 0, 'COL'), 'Pied de colonne': photosDemo('Pied de colonne', 1, 'COL'), 'Gaine palière': photosDemo('Gaine palière', 2, 'COL'),
+        'Comptage': photosDemo('Comptage', 3, 'COL'), 'Point de terre': photosDemo('Point de terre', 4, 'COL') } : {},
+      demoPhotos: {}
     };
+  }
+
+  /* Photos de démonstration : illustrations livrées avec l'application (assets/demo), jamais de vraies photos de site.
+     L'étude ne garde que leur référence « ph-demo-… » ; l'image est chargée au premier lancement (imagesDemo). */
+  function photosDemo(rep, i, type) {
+    const P = (l) => l.map((n) => 'ph-demo-' + n);
+    if (type === 'COL') return P({ 'Accès': ['immeuble-entree'], 'Pied de colonne': ['pied-colonne', 'point-terre'], 'Gaine palière': ['gaine-paliere'], 'Comptage': ['comptage-palier'], 'Point de terre': ['point-terre'] }[rep] || ['gaine-paliere']);
+    if (rep === 'Accès') return P(['parking-acces']);
+    if (rep === 'CCPC intérieur') return P(['parking-ccpc', 'parking-chemin']);
+    if (rep === 'CCPC extérieur') return P(['parking-ccpc-ext']);
+    if (rep === 'Point de terre') return P(['point-terre']);
+    if (/^TC/.test(rep)) return P(['parking-chemin']);
+    if (/^R\d/.test(rep)) return P(i % 2 ? ['parking-ext-2', 'parking-ext'] : ['parking-ext']);
+    return P(i % 3 === 0 ? ['parking-travee', 'parking-box'] : i % 3 === 1 ? ['parking-travee-2'] : ['parking-travee', 'parking-travee-2']);
   }
 
 
@@ -140,32 +153,7 @@
   ];
   SONDE.MATERIEL_RAC = MATERIEL_RAC;
 
-  /* Illustrations neutres pour la démonstration (pas de vraies photos de site) */
-  function svgURL(w, h, corps) {
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + corps +
-      '<text x="' + (w - 16) + '" y="' + (h - 16) + '" font-family="Arial" font-size="20" fill="#fff" fill-opacity=".85" text-anchor="end">Illustration de démonstration</text></svg>');
-  }
-  function fenetres(x0, y0, cols, rows, dx, dy, w, h, c) { let s = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) s += '<rect x="' + (x0 + i * dx) + '" y="' + (y0 + j * dy) + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; return s; }
-  const ILLUS = {
-    facade: () => svgURL(1000, 720, '<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DB6E2"/><stop offset="1" stop-color="#D9E6F2"/></linearGradient></defs><rect width="1000" height="720" fill="url(#c)"/>' +
-      '<rect x="60" y="150" width="330" height="330" fill="#E4D8C2"/>' + fenetres(85, 175, 5, 4, 62, 72, 34, 48, '#5E6E80') +
-      '<rect x="390" y="90" width="320" height="390" fill="#F0E9DC"/>' + fenetres(415, 115, 5, 5, 60, 70, 34, 46, '#6A7A8C') +
-      '<rect x="710" y="170" width="250" height="310" fill="#D8CAB2"/>' + fenetres(735, 195, 4, 4, 58, 68, 32, 44, '#5E6E80') +
-      '<rect x="60" y="480" width="900" height="80" fill="#4E5D6C"/><rect x="90" y="495" width="160" height="65" fill="#9FB4C6"/><rect x="470" y="490" width="70" height="70" fill="#6B4A2F"/><rect x="620" y="495" width="200" height="65" fill="#9FB4C6"/>' +
-      '<rect y="560" width="1000" height="160" fill="#55595E"/>' + [0, 1, 2, 3, 4].map((k) => '<rect x="' + (600 + k * 70) + '" y="590" width="40" height="120" fill="#E8E8E8" transform="skewX(-20)"/>').join('')),
-    hall: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#E8E0CF"/><rect x="0" y="0" width="150" height="1333" fill="#6E4C30"/><rect x="330" y="0" width="34" height="1333" fill="#6E4C30"/><rect x="820" y="0" width="34" height="1333" fill="#6E4C30"/>' +
-      '<rect x="400" y="210" width="180" height="260" rx="10" fill="#FAFAF6" stroke="#C9C4B8" stroke-width="4"/><rect x="600" y="200" width="95" height="150" fill="#C6E35A" stroke="#8FA53A" stroke-width="3"/>' +
-      '<rect x="400" y="500" width="180" height="200" rx="8" fill="#F7F6F1" stroke="#C9C4B8" stroke-width="4"/><rect x="590" y="500" width="180" height="200" rx="8" fill="#F7F6F1" stroke="#C9C4B8" stroke-width="4"/>' +
-      '<rect x="480" y="740" width="160" height="230" rx="10" fill="#DADAD4" stroke="#AFAFA8" stroke-width="4"/><rect x="545" y="970" width="30" height="363" fill="#C8C8C2"/><rect y="1180" width="1000" height="153" fill="#9A948A"/>'),
-    comptage: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#8C8071"/><rect x="80" y="0" width="840" height="1333" fill="#B6A892"/>' +
-      [0, 1, 2, 3, 4, 5].map((k) => '<path d="M' + (180 + k * 40) + ' 0 C ' + (200 + k * 40) + ' 200, ' + (260 + k * 30) + ' 260, ' + (300 + k * 25) + ' 420" stroke="#2D2D2D" stroke-width="10" fill="none"/>').join('') +
-      '<rect x="560" y="370" width="190" height="330" fill="#C6E35A" stroke="#8FA53A" stroke-width="4"/><rect x="600" y="420" width="110" height="60" fill="#E9F3C8"/><rect x="560" y="700" width="190" height="130" fill="#F2F2EE" stroke="#BBB" stroke-width="3"/>' +
-      '<rect x="180" y="620" width="300" height="200" fill="#F4F4F0" stroke="#BBB" stroke-width="3"/><rect y="1000" width="1000" height="333" fill="#7C7468"/>'),
-    soussol: () => svgURL(1000, 1333, '<rect width="1000" height="1333" fill="#D8D2C8"/><rect width="1000" height="330" fill="#9C958A"/>' +
-      '<rect x="0" y="250" width="1000" height="26" fill="#B07A4C"/><rect x="0" y="300" width="1000" height="18" fill="#7A7A7A"/><rect x="560" y="420" width="90" height="120" fill="#E6E6E2" stroke="#999" stroke-width="3"/>' +
-      '<rect y="1100" width="1000" height="233" fill="#A7A196"/><rect x="420" y="760" width="160" height="300" fill="#BDB6AA"/>')
-  };
-  function demoPhoto(db, nom) { const id = 'ph-demo-' + nom; if (db && !db.photos[id]) db.photos[id] = ILLUS[nom](); return id; }
+  function demoPhoto(db, nom) { return 'ph-demo-' + (/^sign-/.test(nom) ? '' : 'rac-') + nom; }
 
   /* Symboles du synoptique et coffrets posés sur les photos, reliés au catalogue SERVAL (sortie matériel automatique) */
   const SYMBOLES_RAC = [
@@ -283,6 +271,18 @@
         lg(300, 1160, 560, 960, 'On pose un C4 400A type 4', R)], { pleine: true })
     ];
     d.infoTech = 'Accès au sous-sol par le commerce, clés auprès du gérant.\nPrévoir la consignation au poste avant la reprise du pied de colonne.';
+    if (o.signe) {
+      const at = U.stamp(o.signe.jour, '11:20'), tech = USERS.find((u) => u.id === o.signe.tech);
+      d.dateEdition = o.signe.jour;
+      d.intervenants.syndic = { org: 'Syndic bénévole de l’immeuble', contact: 'Président du conseil syndical' };
+      d.intervenants.client.contact = 'Gérant du commerce';
+      d.signatures = {
+        enedis: { img: demoPhoto(db, 'sign-enedis'), nom: 'Chargé de projet raccordement', at: at },
+        syndic: { img: demoPhoto(db, 'sign-syndic'), nom: 'Président du conseil syndical', at: at },
+        be: { img: demoPhoto(db, 'sign-be'), nom: tech ? tech.prenom + ' ' + tech.nom + ', CIRCET' : 'CIRCET', at: at },
+        dateTravaux: U.addDays(o.signe.jour, 45)
+      };
+    }
     d.travauxClient = [
       { txt: 'Pose d’un coffret ECP 2D et d’un coffret ECP 3D Réseau', rouge: false },
       { txt: 'Réalisation d’un percement de 110 mm en biais de l’intérieur du coffret ECP 3D Réseau à l’entrée de l’immeuble', rouge: false },
@@ -319,7 +319,7 @@
 
   function seed() {
     const T = U.today();
-    const db = { version: 3, racV2: true, racVierge: true, imgIdb: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
+    const db = { version: 3, racV2: true, racVierge: true, imgIdb: true, demoPhotosV31: true, creeLe: U.now(), users: U.clone(USERS), affaires: [], visites: [], versions: [], journal: [], photos: {}, reglages: {} };
     const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
 
     /* type, réf, résidence, adresse, ville, client, tech, étape, décalage (jours), heure, options */
@@ -360,8 +360,11 @@
 
   function ajouterDemo(db, r, n, T, log) {
     const i = typeof n === 'number' ? n - 1 : 7;
-    const [type, ref, residence, adresse, ville, client, tech, etape, decal, heure, o] = r;
+    const [type, ref, residence, adresse, ville, client, tech, etape, decal, heure, o0] = r;
     const dateVis = ouvre(U.addDays(T, decal), decal);
+    const fait = ['realisee', 'editee', 'validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0;
+    /* Visite faite : étude complète, tous les contrôles au vert (DTA reçu, chaque repère photographié, signée) */
+    const o = fait ? Object.assign({}, o0, { complet: true, dta: 'dispo', sansPhoto: [], signe: { tech: tech, jour: dateVis } }) : o0;
     const a = {
       id: 'a' + n, ref: ref, type: type, residence: residence, adresse: adresse, ville: ville, client: client,
       chargeId: 'sd', techId: tech, prefi: type === 'REA' ? i % 4 !== 3 : false,
@@ -379,15 +382,14 @@
     db.visites.push(v);
     log(v.planifieLe, 'sd', a.id, 'Visite planifiée le ' + U.frDate(v.date) + ' à ' + heure.replace(':', 'h'));
 
-    const fait = ['realisee', 'editee', 'validee', 'envoyee', 'envoyee2'].indexOf(etape) >= 0;
     if (fait) {
       v.statut = 'realisee';
       v.debut = U.stamp(dateVis, heure); v.debutParId = tech;
       const fin = new Date(new Date(v.debut).getTime() + (v.duree + 10) * 60000);
       v.fin = fin.toISOString(); v.realiseeParId = tech;
       v.cr = {
-        presents: type === 'REA' ? 'Gardien de la résidence, membre du conseil syndical' : 'Gardien de l’immeuble',
-        observations: type === 'REA' ? 'Relevé complet du parking. Cheminement des câbles validé avec le gardien.' : 'Colonne relevée du pied jusqu’au dernier niveau. Gaine palière accessible à chaque étage.',
+        presents: type === 'REA' ? 'Gardien de la résidence, membre du conseil syndical' : type === 'RAC' ? 'Gérant du commerce, représentant du syndic' : 'Gardien de l’immeuble',
+        observations: type === 'REA' ? 'Relevé complet du parking. Cheminement des câbles validé avec le gardien.' : type === 'RAC' ? 'Existant relevé du hall au sous-sol. Emplacement du C4 validé avec le gérant.' : 'Colonne relevée du pied jusqu’au dernier niveau. Gaine palière accessible à chaque étage.',
         reserves: i % 3 === 0 ? 'DTA amiante à transmettre par le syndic.' : '', accesOk: true
       };
       log(v.debut, tech, a.id, 'Visite démarrée');
@@ -434,6 +436,12 @@
       ['RAC', 'RAC-PAR-26-000412', 'Immeuble 12 rue de l’Exemple', '12 rue de l’Exemple', '75011 Paris', 'Commerce du rez-de-chaussée', 'kb', 'planif', 0, '16:30', { vierge: true, lot: 'LOT 5', cm: '1D002', demande: 'Passage de C5 triphasé en C4 400A' }],
       ['RAC', 'RAC-PAR-26-000377', 'Immeuble 5 passage de l’Exemple', '5 passage de l’Exemple', '75012 Paris', 'Syndic bénévole', 'jm', 'planif', 1, '10:00', { vierge: true, lot: 'LOT 5', demande: 'Passage de C5 monophasé en C5 triphasé' }]
     ].forEach((r, k) => ajouterDemo(db, r, 'r' + (k + 1), T, log));
+    seedRacComplet(db, T, log);
+  }
+  /* Étude raccordement terminée : photos de l'existant et du projeté annotées, synoptiques, travaux, signatures */
+  function seedRacComplet(db, T, log) {
+    ajouterDemo(db, ['RAC', 'RAC-PAR-26-000351', 'Immeuble 7 rue de l’Exemple', '7 rue de l’Exemple', '75010 Paris', 'Boulangerie du rez-de-chaussée', 'kb', 'envoyee', -4, '09:00',
+      { lot: 'LOT 5', cm: '1D002', demande: 'Passage de C5 triphasé en C4 400A', jourMeme: true }], 'r3', T, log);
   }
 
   function identite(a) {
@@ -483,8 +491,48 @@
     }
     if (!db.racVierge) { nettoyerDemoRac(db); db.racVierge = true; write(db); }
     if (!db.imgIdb) { rangerImages(db); db.imgIdb = true; write(db); }
+    if (!db.demoPhotosV31) { photosDemoV31(db); db.demoPhotosV31 = true; write(db); }
     db.reglages = db.reglages || {};
     return db;
+  }
+  /* 3.1 : les cases grises « Photo 1 » de la démo deviennent des illustrations, et l'étude raccordement complète est ajoutée */
+  function photosDemoV31(db) {
+    const conv = (type, d) => {
+      if (!d || !d.demoPhotos) return;
+      d.photos = d.photos || {};
+      Object.keys(d.demoPhotos).forEach((rep, i) => {
+        const n = Number(d.demoPhotos[rep]) || 0;
+        if (n > 0) d.photos[rep] = (d.photos[rep] || []).concat(photosDemo(rep, i, type));
+      });
+      d.demoPhotos = {};
+    };
+    db.affaires.forEach((a) => conv(a.type, a.data));
+    db.versions.forEach((v) => v.snap && conv(v.type, v.snap.d));
+    if (!db.affaires.some((a) => a.id === 'ar3')) {
+      const log = (at, userId, affaireId, txt) => db.journal.push({ id: U.uid('j'), at: at, userId: userId, affaireId: affaireId, txt: txt });
+      if (db.users.some((u) => u.id === 'kb') && db.users.some((u) => u.id === 'sd')) seedRacComplet(db, U.today(), log);
+      db.journal.sort((x, y) => (x.at < y.at ? -1 : 1));
+    }
+  }
+  /* Charge, en arrière-plan, les illustrations de démonstration référencées mais pas encore sur l'appareil.
+     Rend le nombre d'images ajoutées (0 hors ligne : on réessaiera au prochain lancement).
+     N'enregistre rien : l'application enregistre seulement si ces données sont toujours celles affichées. */
+  async function imagesDemo(db) {
+    const ids = new Set();
+    const scan = (d) => { (JSON.stringify(d || {}).match(/ph-demo-[a-z0-9-]+/g) || []).forEach((id) => { if (!db.photos[id]) ids.add(id); }); };
+    db.affaires.forEach((a) => scan(a.data));
+    db.versions.forEach((v) => v.snap && scan(v.snap.d));
+    if (!ids.size || typeof fetch !== 'function') return 0;
+    let n = 0;
+    await Promise.all(Array.from(ids).map((id) => {
+      const nom = id.slice(8), url = 'assets/demo/' + nom + (/^sign-/.test(nom) ? '.png' : '.jpg');
+      return fetch(url, { credentials: 'same-origin' })
+        .then((r) => (r.ok && !r.redirected && /^image\/(png|jpeg)$/.test((r.headers.get('content-type') || '').split(';')[0]) ? r.blob() : null))
+        .then((b) => b && new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(b); }))
+        .then((url64) => { if (typeof url64 === 'string' && RE_IMG.test(url64)) { db.photos[id] = url64; n++; } })
+        .catch(() => {});
+    }));
+    return n;
   }
   /* Signatures et logos rejoignent les photos (IndexedDB) : localStorage ne garde que leur référence */
   function rangerImages(db) {
@@ -702,5 +750,5 @@
     return migrer(obj);
   }
 
-  SONDE.store = { normRac, load, recharger, controler, alerte: () => alerte, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
+  SONDE.store = { normRac, load, imagesDemo, recharger, controler, alerte: () => alerte, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
 })();

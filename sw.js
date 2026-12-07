@@ -4,7 +4,7 @@
    Tout est servi par l'application elle-même : aucune ressource extérieure.
    Derrière Cloudflare Access, une session expirée répond par une redirection vers la page de connexion :
    cette réponse n'est jamais mise en cache, et le navigateur la suit pour afficher l'écran de code. */
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const CACHE = 'jalon-' + VERSION;
 const POLICES = ['barlow-latin-400', 'barlow-latin-500', 'barlow-latin-600', 'barlow-latin-700', 'barlow-condensed-latin-600', 'barlow-condensed-latin-700']
   .map((f) => 'assets/fonts/' + f + '-normal.woff2');

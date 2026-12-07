@@ -22,6 +22,12 @@ Logiciel confidentiel © 2026 Astridsen, tous droits réservés (voir `LICENSE`)
 
 Chaque action est tracée avec son auteur et son horodatage : planification, démarrage et clôture de visite, édition, validation, reprise, envoi.
 
+### Jeu de démonstration
+
+Au premier lancement, JALON charge un jeu de démonstration daté par rapport au jour même : 29 affaires et leurs visites. Chaque étude dont la visite est faite est complète à 100 %, tous contrôles au vert. C'est le cas de 11 études REA, 3 études colonne et 1 étude raccordement : photos sur chaque repère, dossier amiante reçu, et pour le raccordement, photos annotées, synoptiques et signatures. Les visites à venir restent à saisir.
+
+Les photos de démonstration sont des illustrations dessinées (`assets/demo/`, mention « Illustration de démonstration »), jamais des photos de site. Elles sont chargées en arrière-plan au premier lancement, puis gardées sur l'appareil comme les autres photos. Pour les régénérer : `node scripts/illustrations-demo.cjs assets/demo` (nécessite Playwright). Sur un appareil qui a déjà des données, **Profil › Remettre la démo à zéro** recharge le jeu complet.
+
 ### Études prises en charge
 
 - **Étude REA** (réseau électrique auto, IRVE en copropriété) : places à desservir et préfinancement (70 %), tronçons communs, travées et REMBT, intensités et sections proposées, équilibrage des phases, liste de matériel.
@@ -91,8 +97,10 @@ assets/js/annot.js    annotation des photos, dessin des schémas, signature
 assets/js/app.js      interface : navigation, vues, actions
 assets/js/guide.js    visites guidées
 assets/fonts/         polices Barlow (licence SIL OFL, voir OFL.txt)
+assets/demo/          illustrations et signatures du jeu de démonstration
 cloudflare/_headers   en-têtes de sécurité de la version en ligne
 scripts/build.mjs     construction de dist/ (code brouillé)
+scripts/illustrations-demo.cjs  fabrication des illustrations de démonstration
 LICENSE               licence propriétaire Astridsen
 ```
 

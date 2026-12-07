@@ -74,7 +74,7 @@
         break;
       }
       case 'ccpc':
-        g = rect(x, y, w, h * 0.72, '#E4E4DF', sc, 3, 4) + '<polygon points="' + esc([[x + w * 0.12, y + h * 0.72], [x + w * 0.88, y + h * 0.72], [x + w * 0.72, y + h], [x + w * 0.28, y + h]].map((p) => f1(p[0])) + ',' + f1(p[1])).join(' ') + '" fill="#EFEFEA" stroke="' + esc(sc) + '" stroke-width="2"/>' + texte(x + w / 2, y + h * 0.36, lib, fs * 0.85);
+        g = rect(x, y, w, h * 0.72, '#E4E4DF', sc, 3, 4) + '<polygon points="' + [[x + w * 0.12, y + h * 0.72], [x + w * 0.88, y + h * 0.72], [x + w * 0.72, y + h], [x + w * 0.28, y + h]].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ') + '" fill="#EFEFEA" stroke="' + esc(sc) + '" stroke-width="2"/>' + texte(x + w / 2, y + h * 0.36, lib, fs * 0.85);
         break;
       case 'linky':
         g = rect(x, y, w, h, '#FFFFFF', o.pose ? ROUGE : '#D05050', 2.5) + rect(x + w * 0.1, y + h * 0.1, w * 0.52, h * 0.62, '#9BCB3C', '#6E9A22', 1.5) + texte(x + w * 0.36, y + h * 0.41, lib.split('\n')[0], Math.min(fs, w * 0.14)) +
