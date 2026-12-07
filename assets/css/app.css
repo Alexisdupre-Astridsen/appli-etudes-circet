@@ -31,6 +31,9 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.45 var(--f-texte); -webkit-font-smoothing: antialiased; min-height: 100vh; }
 h1, h2, h3, p { margin: 0; }
+/* Un mot très long (référence, nom collé) passe à la ligne au lieu d'élargir la page */
+body { overflow-wrap: break-word; }
+h1, h2, h3, .sous, .page-titre > div { overflow-wrap: anywhere; min-width: 0; }
 a { color: var(--bleu); }
 button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; display: block; }

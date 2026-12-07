@@ -35,7 +35,7 @@
   const f1 = (n) => Math.round(n * 10) / 10;
   function lignes(t) { return String(t || '').split('\n'); }
   function largeurEstimee(t, fs, gras) { return Math.max(...lignes(t).map((l) => l.length)) * fs * (gras ? 0.58 : 0.54); }
-  function tspans(t, x, fs) { return lignes(t).map((l, k) => '<tspan x="' + f1(x) + '" dy="' + (k === 0 ? 0 : f1(fs * 1.22)) + '">' + (esc(l) || ' ') + '</tspan>').join(''); }
+  function tspans(t, x, fs) { return lignes(t).map((l, k) => '<tspan x="' + f1(x) + '" dy="' + esc((k === 0 ? 0 : f1(fs * 1.22))) + '">' + (esc(l) || ' ') + '</tspan>').join(''); }
   function pointeFleche(x1, y1, x2, y2, w) {
     const a = Math.atan2(y2 - y1, x2 - x1), L = Math.max(20, w * 3.4);
     const p = (da) => f1(x2 - L * Math.cos(a + da)) + ',' + f1(y2 - L * Math.sin(a + da));
@@ -58,7 +58,7 @@
     const s = symb(o.k), forme = s.forme, sc = o.pose ? ROUGE : '#4A4A4A';
     const lib = o.lib != null ? o.lib : s.lib;
     const fs = Math.max(13, Math.min(30, Math.min(w / 5.2, h / 3.2)));
-    const rect = (xx, yy, ww, hh, f, st, sw, rx) => '<rect x="' + f1(xx) + '" y="' + f1(yy) + '" width="' + f1(ww) + '" height="' + f1(hh) + '"' + (rx ? ' rx="' + rx + '"' : '') + ' fill="' + f + '"' + (st ? ' stroke="' + st + '" stroke-width="' + (sw || 2) + '"' : '') + '/>';
+    const rect = (xx, yy, ww, hh, f, st, sw, rx) => '<rect x="' + f1(xx) + '" y="' + f1(yy) + '" width="' + f1(ww) + '" height="' + f1(hh) + '"' + (rx ? ' rx="' + esc(rx) + '"' : '') + ' fill="' + esc(f) + '"' + (st ? ' stroke="' + esc(st) + '" stroke-width="' + esc((sw || 2)) + '"' : '') + '/>';
     const texte = (cx, cy, t, taille, coul, gras) => { const L = lignes(t); const y0 = cy - (L.length - 1) * taille * 0.61 + taille * 0.35;
       return '<text x="' + f1(cx) + '" y="' + f1(y0) + '" font-size="' + f1(taille) + '" text-anchor="middle" fill="' + (coul || '#111') + '"' + (gras ? ' font-weight="700"' : '') + ' font-family="Barlow, Arial, sans-serif">' + tspans(t, cx, taille) + '</text>'; };
     let g = '';
@@ -73,7 +73,7 @@
         break;
       }
       case 'ccpc':
-        g = rect(x, y, w, h * 0.72, '#E4E4DF', sc, 3, 4) + '<polygon points="' + [[x + w * 0.12, y + h * 0.72], [x + w * 0.88, y + h * 0.72], [x + w * 0.72, y + h], [x + w * 0.28, y + h]].map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ') + '" fill="#EFEFEA" stroke="' + sc + '" stroke-width="2"/>' + texte(x + w / 2, y + h * 0.36, lib, fs * 0.85);
+        g = rect(x, y, w, h * 0.72, '#E4E4DF', sc, 3, 4) + '<polygon points="' + esc([[x + w * 0.12, y + h * 0.72], [x + w * 0.88, y + h * 0.72], [x + w * 0.72, y + h], [x + w * 0.28, y + h]].map((p) => f1(p[0])) + ',' + f1(p[1])).join(' ') + '" fill="#EFEFEA" stroke="' + esc(sc) + '" stroke-width="2"/>' + texte(x + w / 2, y + h * 0.36, lib, fs * 0.85);
         break;
       case 'linky':
         g = rect(x, y, w, h, '#FFFFFF', o.pose ? ROUGE : '#D05050', 2.5) + rect(x + w * 0.1, y + h * 0.1, w * 0.52, h * 0.62, '#9BCB3C', '#6E9A22', 1.5) + texte(x + w * 0.36, y + h * 0.41, lib.split('\n')[0], Math.min(fs, w * 0.14)) +
@@ -102,13 +102,13 @@
   }
 
   function elt(o, i) {
-    const c = o.c || ROUGE, w = o.w || 7, di = i == null ? '' : ' data-i="' + i + '"';
-    const hit = (geom) => i == null ? '' : geom.replace('/>', ' class="hit" stroke="transparent" stroke-width="' + Math.max(w, 34) + '" fill="none"/>');
-    const trait = ' stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" fill="none"';
+    const c = o.c || ROUGE, w = o.w || 7, di = i == null ? '' : ' data-i="' + esc(i) + '"';
+    const hit = (geom) => i == null ? '' : geom.replace('/>', ' class="hit" stroke="transparent" stroke-width="' + esc(Math.max(w, 34)) + '" fill="none"/>');
+    const trait = ' stroke="' + esc(c) + '" stroke-width="' + esc(w) + '" stroke-linecap="round" stroke-linejoin="round" fill="none"';
     switch (o.t) {
       case 'trait': {
         const d = 'M' + o.pts.map((p) => f1(p[0]) + ' ' + f1(p[1])).join(' L');
-        return '<g' + di + '>' + hit('<path d="' + d + '"/>') + '<path d="' + d + '"' + trait + '/></g>';
+        return '<g' + di + '>' + hit('<path d="' + esc(d) + '"/>') + '<path d="' + esc(d) + '"' + trait + '/></g>';
       }
       case 'cable': {
         const cc = o.c || (o.pose ? ROUGE : BLEU);
@@ -123,15 +123,15 @@
           let tx = horiz ? Math.min(a[0], b[0]) + 20 : a[0] + 14, ty = horiz ? a[1] - 12 : (a[1] + b[1]) / 2, ancre = 'start';
           if (horiz && ty < 26) ty = a[1] + 30;
           if (tx + lw > W - 4) { if (horiz) tx = Math.max(4, W - 4 - lw); else { tx = a[0] - 14; ancre = 'end'; } }
-          t = '<text x="' + f1(tx) + '" y="' + f1(Math.max(22, ty)) + '" font-size="22" text-anchor="' + ancre + '" fill="#111" font-family="Barlow, Arial, sans-serif" paint-order="stroke" stroke="#fff" stroke-width="6">' + esc(lab) + '</text>';
+          t = '<text x="' + f1(tx) + '" y="' + f1(Math.max(22, ty)) + '" font-size="22" text-anchor="' + esc(ancre) + '" fill="#111" font-family="Barlow, Arial, sans-serif" paint-order="stroke" stroke="#fff" stroke-width="6">' + esc(lab) + '</text>';
         }
-        return '<g' + di + '>' + hit('<path d="' + d + '"/>') + '<path d="' + d + '" stroke="' + cc + '" stroke-width="' + w + '" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>' + t + '</g>';
+        return '<g' + di + '>' + hit('<path d="' + esc(d) + '"/>') + '<path d="' + esc(d) + '" stroke="' + esc(cc) + '" stroke-width="' + esc(w) + '" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>' + t + '</g>';
       }
       case 'ligne': { const g = '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '"'; return '<g' + di + '>' + hit(g + '/>') + g + trait + '/></g>'; }
       case 'fleche': {
         const pf = pointeFleche(o.x1, o.y1, o.x2, o.y2, w);
         const g = '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(pf.bx) + '" y2="' + f1(pf.by) + '"';
-        return '<g' + di + '>' + hit('<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '"/>') + g + trait + '/><polygon points="' + pf.pts + '" fill="' + c + '"/></g>';
+        return '<g' + di + '>' + hit('<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '"/>') + g + trait + '/><polygon points="' + esc(pf.pts) + '" fill="' + esc(c) + '"/></g>';
       }
       case 'croix': {
         const a = '<line x1="' + f1(o.x1) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x2) + '" y2="' + f1(o.y2) + '"', b = '<line x1="' + f1(o.x2) + '" y1="' + f1(o.y1) + '" x2="' + f1(o.x1) + '" y2="' + f1(o.y2) + '"';
@@ -144,8 +144,8 @@
       case 'cadre': { const r = bbox(o); const g = '<rect x="' + f1(r[0]) + '" y="' + f1(r[1]) + '" width="' + f1(r[2] - r[0]) + '" height="' + f1(r[3] - r[1]) + '"'; return '<g' + di + '>' + hit(g + '/>') + g + trait + '/></g>'; }
       case 'texte': {
         const b = boiteTexte(o);
-        return '<g class="a-texte"' + di + ' transform="translate(' + f1(o.x) + ' ' + f1(o.y) + ')"><rect class="a-fond" width="' + f1(o.lw || b.w) + '" height="' + f1(b.h) + '" fill="#fff" stroke="' + c + '" stroke-width="3"/>' +
-          '<text x="' + PAD + '" y="' + f1(PAD + b.fs * 0.82) + '" font-size="' + b.fs + '" fill="#111" font-family="Barlow, Arial, sans-serif"' + (o.g ? ' font-weight="700"' : '') + '>' + tspans(o.txt, PAD, b.fs) + '</text></g>';
+        return '<g class="a-texte"' + di + ' transform="translate(' + f1(o.x) + ' ' + f1(o.y) + ')"><rect class="a-fond" width="' + f1(o.lw || b.w) + '" height="' + f1(b.h) + '" fill="#fff" stroke="' + esc(c) + '" stroke-width="3"/>' +
+          '<text x="' + esc(PAD) + '" y="' + f1(PAD + b.fs * 0.82) + '" font-size="' + esc(b.fs) + '" fill="#111" font-family="Barlow, Arial, sans-serif"' + (o.g ? ' font-weight="700"' : '') + '>' + tspans(o.txt, PAD, b.fs) + '</text></g>';
       }
       case 'legende': {
         /* Bulle de texte reliée par une flèche à l'élément commenté */
@@ -156,15 +156,15 @@
         if (!dedans && Math.hypot(o.ax - sx, o.ay - sy) > 8) {
           const pf = pointeFleche(sx, sy, o.ax, o.ay, 4);
           fl = (i == null ? '' : '<line x1="' + f1(sx) + '" y1="' + f1(sy) + '" x2="' + f1(o.ax) + '" y2="' + f1(o.ay) + '" class="hit" stroke="transparent" stroke-width="30"/>') +
-            '<line x1="' + f1(sx) + '" y1="' + f1(sy) + '" x2="' + f1(pf.bx) + '" y2="' + f1(pf.by) + '" stroke="' + c + '" stroke-width="4"/><polygon points="' + pf.pts + '" fill="' + c + '"/>';
+            '<line x1="' + f1(sx) + '" y1="' + f1(sy) + '" x2="' + f1(pf.bx) + '" y2="' + f1(pf.by) + '" stroke="' + esc(c) + '" stroke-width="4"/><polygon points="' + esc(pf.pts) + '" fill="' + esc(c) + '"/>';
         }
-        return '<g' + di + '>' + fl + '<rect x="' + f1(o.x) + '" y="' + f1(o.y) + '" width="' + f1(b.w) + '" height="' + f1(b.h) + '" fill="#fff" stroke="' + c + '" stroke-width="3"/>' +
-          '<text x="' + f1(cx) + '" y="' + f1(o.y + PAD + b.fs * 0.82) + '" font-size="' + b.fs + '" text-anchor="middle" fill="#111" font-family="Barlow, Arial, sans-serif"' + (o.g ? ' font-weight="700"' : '') + '>' + tspans(o.txt, cx, b.fs) + '</text></g>';
+        return '<g' + di + '>' + fl + '<rect x="' + f1(o.x) + '" y="' + f1(o.y) + '" width="' + f1(b.w) + '" height="' + f1(b.h) + '" fill="#fff" stroke="' + esc(c) + '" stroke-width="3"/>' +
+          '<text x="' + f1(cx) + '" y="' + f1(o.y + PAD + b.fs * 0.82) + '" font-size="' + esc(b.fs) + '" text-anchor="middle" fill="#111" font-family="Barlow, Arial, sans-serif"' + (o.g ? ' font-weight="700"' : '') + '>' + tspans(o.txt, cx, b.fs) + '</text></g>';
       }
       case 'repere': {
         const bx = o.x + 34, by = o.y - 62;
         return '<g' + di + '><line x1="' + f1(o.x) + '" y1="' + f1(o.y) + '" x2="' + f1(bx + 6) + '" y2="' + f1(by + 40) + '" stroke="#333" stroke-width="2"/>' +
-          '<circle cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="12" fill="' + (o.c || MAGENTA) + '" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="12" fill="' + esc((o.c || MAGENTA)) + '" stroke="#fff" stroke-width="2"/>' +
           '<rect x="' + f1(bx) + '" y="' + f1(by) + '" width="40" height="40" fill="#fff" stroke="#333" stroke-width="2"/>' +
           '<text x="' + f1(bx + 20) + '" y="' + f1(by + 29) + '" font-size="26" text-anchor="middle" fill="#111" font-family="Barlow, Arial, sans-serif">' + esc(o.n) + '</text></g>';
       }
@@ -172,12 +172,12 @@
       case 'cap': {
         const fs = o.fs || 28, n = lignes(o.txt).length, lw = largeurEstimee(o.txt, fs) + 2 * PAD, lh = n * fs * 1.22 + 2 * PAD - fs * 0.22;
         return '<g class="a-cap" data-cx="' + f1(o.x) + '"><rect class="a-fond" x="' + f1(o.x - lw / 2) + '" y="' + f1(o.y) + '" width="' + f1(lw) + '" height="' + f1(lh) + '" fill="url(#vert-cap)" stroke="#333" stroke-width="2"/>' +
-          '<text x="' + f1(o.x) + '" y="' + f1(o.y + PAD + fs * 0.82) + '" font-size="' + fs + '" text-anchor="middle" fill="#111" font-family="Calibri, Carlito, Barlow, Arial, sans-serif">' + tspans(o.txt, o.x, fs) + '</text></g>';
+          '<text x="' + f1(o.x) + '" y="' + f1(o.y + PAD + fs * 0.82) + '" font-size="' + esc(fs) + '" text-anchor="middle" fill="#111" font-family="Calibri, Carlito, Barlow, Arial, sans-serif">' + tspans(o.txt, o.x, fs) + '</text></g>';
       }
       case 'boite': {
         const r = bbox(o), fs = o.fs || 22, L = lignes(o.txt), cy = (r[1] + r[3]) / 2 - (L.length - 1) * fs * 0.61 + fs * 0.35;
-        return '<g' + di + '><rect x="' + f1(r[0]) + '" y="' + f1(r[1]) + '" width="' + f1(r[2] - r[0]) + '" height="' + f1(r[3] - r[1]) + '" fill="' + (o.f || '#fff') + '" stroke="' + (o.c || '#333') + '" stroke-width="' + (o.w || 3) + '"/>' +
-          '<text x="' + f1((r[0] + r[2]) / 2) + '" y="' + f1(cy) + '" font-size="' + fs + '" text-anchor="middle" fill="#111" font-family="Barlow, Arial, sans-serif">' + tspans(o.txt, (r[0] + r[2]) / 2, fs) + '</text></g>';
+        return '<g' + di + '><rect x="' + f1(r[0]) + '" y="' + f1(r[1]) + '" width="' + f1(r[2] - r[0]) + '" height="' + f1(r[3] - r[1]) + '" fill="' + (o.f || '#fff') + '" stroke="' + (o.c || '#333') + '" stroke-width="' + esc((o.w || 3)) + '"/>' +
+          '<text x="' + f1((r[0] + r[2]) / 2) + '" y="' + f1(cy) + '" font-size="' + esc(fs) + '" text-anchor="middle" fill="#111" font-family="Barlow, Arial, sans-serif">' + tspans(o.txt, (r[0] + r[2]) / 2, fs) + '</text></g>';
       }
     }
     return '';
@@ -187,7 +187,7 @@
   function svg(annots, ratio, src, cls, extras) {
     const H = hauteur(ratio);
     return '<svg class="annot-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Photo annotée">' + DEFS +
-      (src ? '<image href="' + src + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' : '<rect width="' + W + '" height="' + H + '" fill="#fff"/>') +
+      (src ? '<image href="' + esc(src) + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' : '<rect width="' + W + '" height="' + H + '" fill="#fff"/>') +
       '<g class="calque">' + (annots || []).map((o) => elt(o)).join('') + '</g>' + (extras || []).map((o) => elt(o)).join('') + '</svg>';
   }
   /* Ajuste les cadres de texte à la largeur réelle du texte (une fois le SVG affiché) */
@@ -271,14 +271,14 @@
     el.innerHTML =
       '<div class="annot-tete"><button type="button" class="annot-b" data-a="annuler">Annuler</button><b>' + esc(E.titre) + '</b><button type="button" class="annot-b ok" data-a="terminer">Terminer</button></div>' +
       '<div class="annot-scene"><svg id="annot-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" class="outil-' + E.outil + '">' + DEFS +
-      (E.src ? '<image href="' + E.src + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' : '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + grille(H)) +
+      (E.src ? '<image href="' + esc(E.src) + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>' : '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + grille(H)) +
       '<g class="calque">' + calque() + '</g></svg></div>' +
       '<div class="annot-outils">' +
-      '<div class="annot-rang" role="toolbar" aria-label="Outils">' + E.M.outils.map((k) => '<button type="button" class="annot-outil" data-outil="' + k + '" aria-pressed="' + (E.outil === k) + '">' + ico(OUTILS[k][1]) + '<span>' + OUTILS[k][0] + '</span></button>').join('') +
-      (E.M.palette ? '<button type="button" class="annot-outil" data-a="palette" aria-expanded="' + E.palette + '">' + ico('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>') + '<span>' + E.M.palette + '</span></button>' : '') + '</div>' +
-      (E.palette ? '<div class="annot-rang annot-symb">' + listeSymb.map((s) => '<button type="button" class="annot-puce" data-symb="' + s.k + '">' + esc(s.k === 'MASQUE' ? 'Masque blanc' : s.lib.replace('\n', ' ')) + '</button>').join('') + '</div>' : '') +
-      '<div class="annot-rang">' + COULEURS.map((c) => '<button type="button" class="annot-coul" data-coul="' + c[0] + '" style="--c:' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (E.c === c[0]) + '"></button>').join('') +
-      '<span class="annot-sep"></span>' + EPAIS.map((p) => '<button type="button" class="annot-ep" data-ep="' + p[0] + '" aria-pressed="' + (E.w === p[0]) + '" aria-label="Trait ' + p[1].toLowerCase() + '"><i style="height:' + Math.round(p[0] / 2 + 1) + 'px"></i></button>').join('') +
+      '<div class="annot-rang" role="toolbar" aria-label="Outils">' + E.M.outils.map((k) => '<button type="button" class="annot-outil" data-outil="' + esc(k) + '" aria-pressed="' + esc((E.outil === k)) + '">' + ico(OUTILS[k][1]) + '<span>' + OUTILS[k][0] + '</span></button>').join('') +
+      (E.M.palette ? '<button type="button" class="annot-outil" data-a="palette" aria-expanded="' + esc(E.palette) + '">' + ico('<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>') + '<span>' + E.M.palette + '</span></button>' : '') + '</div>' +
+      (E.palette ? '<div class="annot-rang annot-symb">' + listeSymb.map((s) => '<button type="button" class="annot-puce" data-symb="' + esc(s.k) + '">' + esc(s.k === 'MASQUE' ? 'Masque blanc' : s.lib.replace('\n', ' ')) + '</button>').join('') + '</div>' : '') +
+      '<div class="annot-rang">' + COULEURS.map((c) => '<button type="button" class="annot-coul" data-coul="' + esc(c[0]) + '" style="--c:' + c[0] + '" aria-label="' + esc(c[1]) + '" aria-pressed="' + esc((E.c === c[0])) + '"></button>').join('') +
+      '<span class="annot-sep"></span>' + EPAIS.map((p) => '<button type="button" class="annot-ep" data-ep="' + esc(p[0]) + '" aria-pressed="' + esc((E.w === p[0])) + '" aria-label="Trait ' + p[1].toLowerCase() + '"><i style="height:' + Math.round(p[0] / 2 + 1) + 'px"></i></button>').join('') +
       '<span class="annot-sep"></span><button type="button" class="annot-b" data-a="retour"' + (E.pile.length ? '' : ' disabled') + '>' + ico('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>') + '<span class="vh">Annuler la dernière action</span></button></div>' +
       (sel ? '<div class="annot-rang annot-selact"><span>Élément sélectionné</span>' + selAct + '</div>' : '<p class="annot-aide">' + aide() + '</p>') + '</div>' +
       (E.saisie ? '<div class="annot-saisie"><form><h3>' + esc(E.saisie.titre) + '</h3>' + E.saisie.html +
@@ -292,8 +292,8 @@
   }
   function grille(H) {
     let g = '<g stroke="#E6EBF1" stroke-width="1">';
-    for (let x = 50; x < W; x += 50) g += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + H + '"/>';
-    for (let y = 50; y < H; y += 50) g += '<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '"/>';
+    for (let x = 50; x < W; x += 50) g += '<line x1="' + esc(x) + '" y1="0" x2="' + esc(x) + '" y2="' + H + '"/>';
+    for (let y = 50; y < H; y += 50) g += '<line x1="0" y1="' + esc(y) + '" x2="' + W + '" y2="' + esc(y) + '"/>';
     return g + '</g>';
   }
   function calque() {
@@ -345,7 +345,7 @@
     formulaire('Câble', '<label><span>Type de câble</span><select name="type">' + types.map((t) => '<option' + (t[0] === o.type ? ' selected' : '') + '>' + esc(t[0]) + '</option>').join('') +
       '<option value="__autre"' + (o.type && !connu ? ' selected' : '') + '>Autre…</option></select></label>' +
       '<label><span>Autre type (si « Autre »)</span><input name="autre" value="' + esc(o.type && !connu ? o.type : '') + '"></label>' +
-      '<label><span>Longueur (m)</span><input name="long" type="number" inputmode="decimal" min="0" step="0.5" value="' + (o.long || '') + '"></label>' +
+      '<label><span>Longueur (m)</span><input name="long" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(o.long || '') + '"></label>' +
       '<label class="annot-case"><input type="checkbox" name="pose"' + (o.pose ? ' checked' : '') + '> À poser : compté dans la sortie matériel</label>', (f) => {
       const t = f.elements.namedItem('type').value, autre = f.elements.namedItem('autre').value.trim();
       o.type = t === '__autre' ? autre : t;

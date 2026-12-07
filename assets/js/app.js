@@ -18,7 +18,7 @@
   if (ENCADRE) document.documentElement.classList.add('cadre');
 
   /* ---------- Icônes ---------- */
-  const svg = (p, s) => '<svg class="ic" width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const svg = (p, s) => '<svg class="ic" width="' + esc((s || 20)) + '" height="' + esc((s || 20)) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const I = {
     accueil: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
     itineraire: svg('<path d="M3 11l18-8-8 18-2-8z"/>', 18),
@@ -46,7 +46,9 @@
   /* ---------- Accès aux données ---------- */
   const user = (id) => db.users.find((u) => u.id === id);
   const nomU = (id) => { const u = user(id); return u ? u.prenom + ' ' + u.nom : '—'; };
-  const ini = (u) => (u ? u.prenom[0] + u.nom[0] : '?');
+  const ini = (u) => (u ? esc(String(u.prenom || '?')[0] + String(u.nom || '?')[0]) : '?');
+  /* Couleur de profil : seule une couleur #RRGGBB entre dans un style */
+  const coul = (c) => (/^#[0-9A-Fa-f]{6}$/.test(String(c)) ? c : '#888888');
   const techs = () => db.users.filter((u) => u.role === 'tech');
   const can = (droit) => !!me && S.ROLES[me.role].droits.indexOf(droit) >= 0;
   const estTech = () => !!me && me.role === 'tech';
@@ -70,7 +72,7 @@
     setUser(id) { me = user(id); S.store.setUser(id); render(); }, render: () => render(), toast: (m, t) => toast(m, t)
   };
   S.reglages = () => db.reglages || {};
-  function avatar(u, s) { return u ? '<span class="avatar' + (s ? ' ' + s : '') + '" style="--c:' + u.couleur + '" title="' + esc(u.prenom + ' ' + u.nom) + '">' + ini(u) + '</span>' : '<span class="avatar vide" title="Non affecté">?</span>'; }
+  function avatar(u, s) { return u ? '<span class="avatar' + (s ? ' ' + s : '') + '" style="--c:' + coul(u.couleur) + '" title="' + esc(u.prenom + ' ' + u.nom) + '">' + ini(u) + '</span>' : '<span class="avatar vide" title="Non affecté">?</span>'; }
 
   /* ---------- États d'une affaire (le fil) ---------- */
   const ETATS = {
@@ -159,8 +161,8 @@
   function shell(r, contenu) {
     const cur = RUBRIQUE[r.name] != null ? RUBRIQUE[r.name] : 'accueil';
     const b = badgeEtudes();
-    const onglet = (o, cls) => '<a class="' + cls + '" href="#/' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + I[o[0]] + '<span>' + o[1] + '</span>' +
-      (o[0] === 'etudes' && b ? '<em class="pastille" aria-label="' + b + ' à traiter">' + b + '</em>' : '') + '</a>';
+    const onglet = (o, cls) => '<a class="' + esc(cls) + '" href="#/' + o[0] + '"' + (cur === o[0] ? ' aria-current="page"' : '') + '>' + I[o[0]] + '<span>' + o[1] + '</span>' +
+      (o[0] === 'etudes' && b ? '<em class="pastille" aria-label="' + esc(b) + ' à traiter">' + b + '</em>' : '') + '</a>';
     return '<a class="evitement" href="#contenu">Aller au contenu</a>' +
       '<header class="barre"><a class="marque" href="#/accueil" aria-label="JALON by Astridsen, accueil">' + LOGO +
       '<span class="marque-txt"><span class="marque-nom">JALON</span><span class="marque-by">by Astridsen<span class="mob"> pour CIRCET</span></span></span></a>' +
@@ -175,7 +177,7 @@
   /* Bouton « PC / Téléphone » (sur ordinateur uniquement, pas dans le cadre du téléphone) */
   function formatSwitch(actuel) {
     if (ENCADRE) return '';
-    const b = (f, txt, ic) => '<button type="button" class="format-b" data-act="format" data-f="' + f + '" aria-pressed="' + (actuel === f) + '">' + ic + '<span>' + txt + '</span></button>';
+    const b = (f, txt, ic) => '<button type="button" class="format-b" data-act="format" data-f="' + esc(f) + '" aria-pressed="' + esc((actuel === f)) + '">' + ic + '<span>' + txt + '</span></button>';
     return '<div class="format" role="group" aria-label="Format d’affichage">' +
       b('pc', 'PC', svg('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>', 17)) +
       b('telephone', 'Téléphone', svg('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>', 17)) + '</div>';
@@ -224,19 +226,19 @@
   }
 
   function tete(titre, sous, actions, retour) {
-    return '<div class="page-tete">' + (retour ? '<a class="retour" href="' + retour[0] + '">' + I.retour + '<span>' + esc(retour[1]) + '</span></a>' : '') +
+    return '<div class="page-tete">' + (retour ? '<a class="retour" href="' + esc(retour[0]) + '">' + I.retour + '<span>' + esc(retour[1]) + '</span></a>' : '') +
       '<div class="page-titre"><div><h1>' + titre + '</h1>' + (sous ? '<p class="sous">' + sous + '</p>' : '') + '</div>' +
       (actions ? '<div class="actions">' + actions + '</div>' : '') + '</div></div>';
   }
   const btn = (txt, attrs, cls, ic) => '<button type="button" class="btn ' + (cls || '') + '" ' + attrs + '>' + (ic || '') + '<span>' + txt + '</span></button>';
-  const btnLien = (txt, href, cls, ic) => '<a class="btn ' + (cls || '') + '" href="' + href + '">' + (ic || '') + '<span>' + txt + '</span></a>';
+  const btnLien = (txt, href, cls, ic) => '<a class="btn ' + (cls || '') + '" href="' + esc(href) + '">' + (ic || '') + '<span>' + txt + '</span></a>';
 
   /* =====================================================================
      CONNEXION ET PROFIL
      ===================================================================== */
   function vConnexion() {
     const groupe = (role, titre) => '<h2 class="sous-titre">' + titre + '</h2><div class="profils">' + db.users.filter((u) => u.role === role).map((u) =>
-      '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u, 'grand') + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + ', ' + esc(u.secteur) + '</small></span>' + I.suite + '</button>').join('') + '</div>';
+      '<button type="button" class="profil" data-act="connexion" data-id="' + esc(u.id) + '">' + avatar(u, 'grand') + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + ', ' + esc(u.secteur) + '</small></span>' + I.suite + '</button>').join('') + '</div>';
     return '<div class="connexion">' + (mqDesk.matches ? '<div class="connexion-format">' + formatSwitch('pc') + '</div>' : '') + '<div class="connexion-marque">' + LOGO.replace('class="logo"', 'class="logo grand"') + '<div><p class="marque-nom">JALON</p><p class="marque-by">by Astridsen</p></div></div>' +
       '<h1>Études terrain CIRCET</h1><p class="sous">Agenda des visites, saisie sur site, édition et suivi des études. Choisissez votre profil pour commencer.</p>' +
       '<button type="button" class="guide-btn large" data-act="guide" data-g="presentation">' + svg('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>', 26) + '<span><b>Découvrir JALON</b><small>Visite guidée de 2 minutes, sans rien saisir</small></span></button>' +
@@ -253,7 +255,7 @@
       btn('Se déconnecter', 'data-act="deconnexion"', 'secondaire', I.sortie) + '</section>' +
       '<h2 class="sous-titre">Visites guidées</h2><div class="rang-btn">' + btn('Visite de présentation', 'data-act="guide" data-g="presentation"', 'secondaire') + btn('Guide : ma première étude', 'data-act="guide" data-g="technicien"', 'secondaire') + '</div>' +
       '<h2 class="sous-titre">Changer de profil</h2><div class="profils">' + autres.map((u) =>
-        '<button type="button" class="profil" data-act="connexion" data-id="' + u.id + '">' + avatar(u) + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + '</small></span>' + I.suite + '</button>').join('') + '</div>' +
+        '<button type="button" class="profil" data-act="connexion" data-id="' + esc(u.id) + '">' + avatar(u) + '<span><b>' + esc(u.prenom + ' ' + u.nom) + '</b><small>' + esc(u.fonction) + '</small></span>' + I.suite + '</button>').join('') + '</div>' +
       '<h2 class="sous-titre">Données de cet appareil</h2><section class="panneau pad">' +
       '<p class="small">Les affaires, visites, études et photos sont enregistrées dans ce navigateur (' + fr(ko) + ' Ko utilisés). Exportez-les pour les sauvegarder ou les passer sur un autre appareil.</p>' +
       '<div class="rang-btn">' + btn('Exporter une sauvegarde', 'data-act="exporter"', 'secondaire', I.telecharger) +
@@ -261,8 +263,8 @@
       btn('Remettre la démo à zéro', 'data-act="reinit"', 'discret danger') + '</div></section>' +
       '<h2 class="sous-titre">Logos des études raccordement</h2><section class="panneau pad"><p class="small">Ils apparaissent en haut de la page de garde : maître d’ouvrage à gauche, votre entreprise à droite. Sans logo, le nom de l’organisme est écrit en toutes lettres.</p><div class="cols">' +
       [['logoG', 'Logo de gauche (maître d’ouvrage)'], ['logoD', 'Logo de droite (entreprise)']].map((x) => { const v = (db.reglages || {})[x[0]];
-        return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + S.img(v) + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + x[0] + '" hidden></label>' +
-          (v ? btn('Retirer', 'data-act="delLogo" data-k="' + x[0] + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
+        return '<div class="logo-reglage"><b>' + x[1] + '</b>' + (v ? '<img src="' + esc(S.img(v)) + '" alt="">' : '<span class="small">Aucun logo</span>') + '<div class="rang-btn"><label class="btn secondaire petit"><span>' + (v ? 'Changer' : 'Choisir une image') + '</span><input type="file" accept="image/*" data-logo="' + esc(x[0]) + '" hidden></label>' +
+          (v ? btn('Retirer', 'data-act="delLogo" data-k="' + esc(x[0]) + '"', 'discret petit danger') : '') + '</div></div>'; }).join('') + '</div></section>' +
       '<p class="note">JALON by Astridsen, version 2.9. Outil d’études terrain conçu par Astridsen pour les équipes CIRCET.</p></div>';
   }
 
@@ -272,7 +274,7 @@
     const groupes = [['aplanifier', 'À planifier', 'var(--neutre-fort)'], ['visite', 'Visites', 'var(--bleu)'], ['etude', 'À éditer', 'var(--att)'], ['validation', 'En validation', 'var(--signal)'], ['envoyee', 'Envoyées', 'var(--ok)']];
     const cnt = groupes.map((gp) => { const f = FILTRES.find((x) => x[0] === gp[0]); return affs.filter((a) => f[2].indexOf(etat(a)) >= 0).length; });
     const tot = Math.max(1, U.sum(cnt));
-    return '<div class="repart"><div class="repart-barre">' + groupes.map((gp, i) => cnt[i] ? '<i style="width:' + (cnt[i] / tot * 100) + '%;background:' + gp[2] + '" title="' + gp[1] + ' : ' + cnt[i] + '"></i>' : '').join('') + '</div>' +
+    return '<div class="repart"><div class="repart-barre">' + groupes.map((gp, i) => cnt[i] ? '<i style="width:' + (cnt[i] / tot * 100) + '%;background:' + gp[2] + '" title="' + esc(gp[1]) + ' : ' + cnt[i] + '"></i>' : '').join('') + '</div>' +
       '<div class="legende">' + groupes.map((gp, i) => '<a href="' + lien('affaires', [], { s: gp[0], t: !t || t === 'tous' ? '' : t }) + '"><i style="background:' + gp[2] + '"></i>' + gp[1] + ' <b>' + cnt[i] + '</b></a>').join('') + '</div></div>';
   }
   function pointsAttention(affs, global) {
@@ -287,7 +289,7 @@
     return pts.sort((x, y) => ordre[x[0]] - ordre[y[0]]);
   }
   function listeAlertes(pts) {
-    return pts.length ? '<ul class="alertes">' + pts.map((p) => '<li><a href="' + p[3] + '" class="alerte a-' + p[0] + '"><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small>' + I.suite + '</a></li>').join('') + '</ul>' : '<p class="small pad">Rien à signaler.</p>';
+    return pts.length ? '<ul class="alertes">' + pts.map((p) => '<li><a href="' + esc(p[3]) + '" class="alerte a-' + p[0] + '"><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small>' + I.suite + '</a></li>').join('') + '</ul>' : '<p class="small pad">Rien à signaler.</p>';
   }
   const itineraire = (a) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.adresse + ', ' + a.ville);
 
@@ -314,7 +316,7 @@
       const corps = '<span class="tuile-ic">' + o.ic + '</span><b>' + o.titre + '</b><small>' + o.desc + '</small>' + (o.n ? '<em class="tuile-n">' + o.n + '</em>' : '');
       if (o.fichier) return '<label class="tuile">' + corps + '<input type="file" accept="application/json,.json" data-act="importer" hidden></label>';
       if (o.act) return '<button type="button" class="tuile" ' + o.act + '>' + corps + '</button>';
-      return '<a class="tuile" href="' + o.href + '"' + (o.externe ? ' target="_blank" rel="noopener"' : '') + '>' + corps + '</a>';
+      return '<a class="tuile" href="' + esc(o.href) + '"' + (o.externe ? ' target="_blank" rel="noopener"' : '') + '>' + corps + '</a>';
     };
     const groupe = (titre, ton, tuiles) => '<section class="groupe g-' + ton + '"><h2 class="groupe-titre">' + titre + '</h2><div class="tuiles">' + tuiles.map(tuile).join('') + '</div></section>';
     const big = (p) => svg(p, 30);
@@ -345,7 +347,7 @@
           : { ic: IC.visite, titre: 'Prochaine visite', desc: 'Aucune visite à venir', href: lien('agenda') },
         { ic: IC.photo, titre: 'Photo chantier', desc: pa ? 'Prise et rangée dans ' + esc(pa.residence) : 'Ouvrez d’abord une visite', href: pa ? lien('saisie', [pa.id, secPhoto]) : lien('agenda') },
         { ic: IC.route, titre: 'Itinéraire', desc: pa ? esc(pa.adresse) + ', ' + esc(pa.ville.replace(/^\d{5}\s*/, '')) : 'Vers la prochaine visite', href: pa ? itineraire(pa) : lien('agenda'), externe: !!pa },
-        enCours ? { ic: IC.cr, titre: 'Clôturer la visite', desc: 'Compte rendu signé à votre nom', act: 'data-act="cloturer" data-visite="' + enCours.id + '"' }
+        enCours ? { ic: IC.cr, titre: 'Clôturer la visite', desc: 'Compte rendu signé à votre nom', act: 'data-act="cloturer" data-visite="' + esc(enCours.id) + '"' }
           : { ic: IC.cr, titre: 'Comptes rendus', desc: 'Vos visites réalisées', href: lien('etudes', [], { o: 'rapports', t: me.id }) }
       ]);
       groupes += groupe('Mes études', 'orange', [
@@ -401,7 +403,7 @@
   function rangVisite(v, avecTech) {
     const a = aff(v.affaireId), u = user(v.techId), st = visEtat(v);
     const cible = canSaisir(a) && v.statut !== 'realisee' ? lien('saisie', [a.id]) : lien('affaire', [a.id]);
-    return '<a class="rang-vis s-' + st[1] + '" href="' + cible + '" style="--c:' + (u ? u.couleur : '#888') + '"><span class="bloc-h"><b>' + hh(v.heure) + '</b><small>' + hh(finHeure(v)) + '</small></span>' +
+    return '<a class="rang-vis s-' + st[1] + '" href="' + esc(cible) + '" style="--c:' + coul(u && u.couleur) + '"><span class="bloc-h"><b>' + hh(v.heure) + '</b><small>' + hh(finHeure(v)) + '</small></span>' +
       '<span class="rang-vis-t"><b>' + esc(a.residence) + '</b><small>' + esc(a.ville.replace(/^\d+\s/, '')) + ', ' + esc(modele(a).court) + (avecTech && u ? ', ' + esc(u.prenom) : '') + '</small></span>' + tag(st[0], st[1]) + '</a>';
   }
 
@@ -421,16 +423,16 @@
     if (m === 'jour') { if (U.parse(prev).getDay() === 0) prev = U.addDays(prev, -2); if (U.parse(next).getDay() === 6) next = U.addDays(next, 2); }
     const filtre = (v) => v.statut !== 'annulee' && (t === 'tous' || v.techId === t);
     const sous = m === 'jour' ? U.frDate(d, 'long').replace(/^./, (c) => c.toUpperCase()) : 'Semaine du ' + U.frDate(lundi, 'court') + ' au ' + U.frDate(U.addDays(lundi, 4), 'court');
-    const actions = can('planifier') ? btn('Planifier une visite', 'data-act="planifier" data-date="' + (d < U.today() ? U.today() : d) + '"' + (t !== 'tous' ? ' data-tech="' + t + '"' : ''), 'primaire', I.plus) : '';
+    const actions = can('planifier') ? btn('Planifier une visite', 'data-act="planifier" data-date="' + esc((d < U.today() ? U.today() : d)) + '"' + (t !== 'tous' ? ' data-tech="' + esc(t) + '"' : ''), 'primaire', I.plus) : '';
 
     const outils = '<div class="barre-outils">' +
-      '<div class="groupe-nav"><a class="btn icone" href="' + nav({ d: prev }) + '" aria-label="' + (m === 'jour' ? 'Jour' : 'Semaine') + ' précédent' + (m === 'jour' ? '' : 'e') + '">' + I.retour + '</a>' +
-      '<a class="btn secondaire" href="' + nav({ d: U.today() }) + '">Aujourd’hui</a>' +
-      '<a class="btn icone" href="' + nav({ d: next }) + '" aria-label="' + (m === 'jour' ? 'Jour' : 'Semaine') + ' suivant' + (m === 'jour' ? '' : 'e') + '">' + I.suite + '</a>' +
-      '<label class="choix-date"><span class="vh">Aller à la date</span><input type="date" value="' + d + '" data-nav="d"></label></div>' +
+      '<div class="groupe-nav"><a class="btn icone" href="' + esc(nav({ d: prev })) + '" aria-label="' + (m === 'jour' ? 'Jour' : 'Semaine') + ' précédent' + (m === 'jour' ? '' : 'e') + '">' + I.retour + '</a>' +
+      '<a class="btn secondaire" href="' + esc(nav({ d: U.today() })) + '">Aujourd’hui</a>' +
+      '<a class="btn icone" href="' + esc(nav({ d: next })) + '" aria-label="' + (m === 'jour' ? 'Jour' : 'Semaine') + ' suivant' + (m === 'jour' ? '' : 'e') + '">' + I.suite + '</a>' +
+      '<label class="choix-date"><span class="vh">Aller à la date</span><input type="date" value="' + esc(d) + '" data-nav="d"></label></div>' +
       '<div class="seg" role="group" aria-label="Affichage"><a href="' + nav({ m: 'jour' }) + '"' + (m === 'jour' ? ' aria-current="true"' : '') + '>Jour</a><a href="' + nav({ m: 'semaine' }) + '"' + (m === 'semaine' ? ' aria-current="true"' : '') + '>Semaine</a></div>' +
       '<label class="choix-tech"><span class="vh">Technicien</span><select data-nav="t"><option value="tous"' + (t === 'tous' ? ' selected' : '') + '>Tous les techniciens</option>' +
-      techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (me.id === u.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>';
+      techs().map((u) => '<option value="' + esc(u.id) + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (me.id === u.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>';
 
     let corps;
     if (m === 'jour') {
@@ -453,7 +455,7 @@
         lignes.map((u) => '<div class="sem-tech">' + avatar(u) + '<span>' + esc(u.prenom) + '</span></div>' + jours.map((j) => {
           const l = db.visites.filter((v) => v.date === j && v.techId === u.id && v.statut !== 'annulee').sort(ordreVis);
           return '<div class="sem-case' + (j === T ? ' auj' : '') + '" data-jour="' + U.frDate(j, 'jc') + '">' + l.map((v) => creneau(v, true)).join('') +
-            (can('planifier') ? '<button type="button" class="ajout-case" data-act="planifier" data-date="' + j + '" data-tech="' + u.id + '" aria-label="Planifier une visite le ' + U.frDate(j, 'jour') + ' pour ' + esc(u.prenom) + '">' + I.plus + '</button>' : '') + '</div>';
+            (can('planifier') ? '<button type="button" class="ajout-case" data-act="planifier" data-date="' + esc(j) + '" data-tech="' + esc(u.id) + '" aria-label="Planifier une visite le ' + U.frDate(j, 'jour') + ' pour ' + esc(u.prenom) + '">' + I.plus + '</button>' : '') + '</div>';
         }).join('')).join('') + '</div>';
     }
 
@@ -462,7 +464,7 @@
       const ap = db.affaires.filter((a) => etat(a) === 'aplanifier');
       if (ap.length) bas += '<h2 class="sous-titre">Affaires à planifier <span class="compte">' + ap.length + '</span></h2><div class="liste">' + ap.map((a) =>
         '<div class="rang"><div class="rang-txt"><b>' + esc(a.residence) + '</b><small>' + esc(a.ref) + ', ' + esc(a.ville) + ', ' + modele(a).court + '</small></div>' +
-        btn('Planifier', 'data-act="planifier" data-affaire="' + a.id + '"', 'secondaire petit') + '</div>').join('') + '</div>';
+        btn('Planifier', 'data-act="planifier" data-affaire="' + esc(a.id) + '"', 'secondaire petit') + '</div>').join('') + '</div>';
     }
     const retards = db.visites.filter((v) => (v.statut === 'encours' || v.statut === 'planifiee') && v.date < U.today() && (t === 'tous' || v.techId === t));
     if (retards.length) bas = '<h2 class="sous-titre">Visites à clôturer <span class="compte ko">' + retards.length + '</span></h2><div class="liste">' + retards.map((v) => creneau(v, false, true)).join('') + '</div>' + bas;
@@ -481,13 +483,13 @@
     const filtre = (v) => v.statut !== 'annulee' && (t === 'tous' || v.techId === t);
     const lundi = U.monday(d);
     const jours = [0, 1, 2, 3, 4, 5, 6].map((i) => U.addDays(lundi, i)).filter((j, i) => i < 5 || db.visites.some((v) => v.date === j && filtre(v)));
-    const strip = '<div class="sem-bande"><a class="sem-fl" href="' + nav({ d: U.addDays(lundi, -7) }) + '" aria-label="Semaine précédente">' + I.retour + '</a>' +
+    const strip = '<div class="sem-bande"><a class="sem-fl" href="' + esc(nav({ d: U.addDays(lundi, -7) })) + '" aria-label="Semaine précédente">' + I.retour + '</a>' +
       jours.map((j) => { const n = db.visites.filter((v) => v.date === j && filtre(v)).length, D = U.parse(j);
         return '<a class="sem-j' + (j === d && m === 'jour' ? ' on' : '') + (j === T ? ' auj' : '') + '" href="' + nav({ d: j, m: 'jour' }) + '"' + (j === d && m === 'jour' ? ' aria-current="date"' : '') + ' aria-label="' + U.frDate(j, 'jour') + ', ' + U.plural(n, 'visite') + '"><small>' + D.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') + '</small><b>' + D.getDate() + '</b><i>' + (n ? '<em></em>'.repeat(Math.min(n, 3)) : '') + '</i></a>'; }).join('') +
-      '<a class="sem-fl" href="' + nav({ d: U.addDays(lundi, 7) }) + '" aria-label="Semaine suivante">' + I.suite + '</a></div>';
+      '<a class="sem-fl" href="' + esc(nav({ d: U.addDays(lundi, 7) })) + '" aria-label="Semaine suivante">' + I.suite + '</a></div>';
     const chips = '<div class="puces defile" role="group" aria-label="Technicien">' +
       (estTech() ? [[me.id, 'Mes visites'], ['tous', 'Toute l’équipe']] : [['tous', 'Toute l’équipe']].concat(techs().map((u) => [u.id, u.prenom]))).map((c) =>
-        '<a class="puce" href="' + nav({ t: c[0] }) + '"' + (t === c[0] ? ' aria-current="true"' : '') + '>' + esc(c[1]) + '</a>').join('') + '</div>';
+        '<a class="puce" href="' + esc(nav({ t: c[0] })) + '"' + (t === c[0] ? ' aria-current="true"' : '') + '>' + esc(c[1]) + '</a>').join('') + '</div>';
     const seg = '<div class="seg petit" role="group" aria-label="Affichage"><a href="' + nav({ m: 'jour' }) + '"' + (m === 'jour' ? ' aria-current="true"' : '') + '>Jour</a><a href="' + nav({ m: 'semaine' }) + '"' + (m === 'semaine' ? ' aria-current="true"' : '') + '>Semaine</a></div>';
     const libJour = (j) => j === T ? 'Aujourd’hui' : j === U.addDays(T, 1) ? 'Demain' : j === U.addDays(T, -1) ? 'Hier' : U.frDate(j, 'jour').replace(/^./, (c) => c.toUpperCase());
     let corps = '';
@@ -509,9 +511,9 @@
     if (can('planifier')) {
       const ap = db.affaires.filter((a) => etat(a) === 'aplanifier');
       if (ap.length) bas += '<h2 class="sous-titre">Affaires à planifier <span class="compte">' + ap.length + '</span></h2><div class="liste">' + ap.map((a) =>
-        '<div class="rang"><div class="rang-txt"><b>' + esc(a.residence) + '</b><small>' + esc(a.ref) + ', ' + esc(a.ville) + '</small></div>' + btn('Planifier', 'data-act="planifier" data-affaire="' + a.id + '"', 'secondaire petit') + '</div>').join('') + '</div>';
+        '<div class="rang"><div class="rang-txt"><b>' + esc(a.residence) + '</b><small>' + esc(a.ref) + ', ' + esc(a.ville) + '</small></div>' + btn('Planifier', 'data-act="planifier" data-affaire="' + esc(a.id) + '"', 'secondaire petit') + '</div>').join('') + '</div>';
     }
-    const fab = can('planifier') ? '<button type="button" class="fab" data-act="planifier" data-date="' + (d < T ? T : d) + '"' + (t !== 'tous' ? ' data-tech="' + t + '"' : '') + '>' + I.plus + '<span>Planifier</span></button>' : '';
+    const fab = can('planifier') ? '<button type="button" class="fab" data-act="planifier" data-date="' + esc((d < T ? T : d)) + '"' + (t !== 'tous' ? ' data-tech="' + esc(t) + '"' : '') + '>' + I.plus + '<span>Planifier</span></button>' : '';
     return '<div class="page agenda-m"><div class="page-tete"><div class="page-titre"><div><h1>Agenda</h1><p class="sous">' + (m === 'jour' ? U.frDate(d, 'long').replace(/^./, (c) => c.toUpperCase()) : 'Semaine du ' + U.frDate(lundi, 'court') + ' au ' + U.frDate(U.addDays(lundi, 6), 'court')) + '</p></div>' + seg + '</div></div>' +
       strip + chips + corps + bas + fab + '</div>';
   }
@@ -539,10 +541,10 @@
     const a = aff(v.affaireId), u = user(v.techId), st = visEtat(v);
     const cible = canSaisir(a) && v.statut !== 'realisee' ? lien('saisie', [a.id]) : lien('affaire', [a.id]);
     if (compact) {
-      return '<a class="bloc-vis s-' + st[1] + '" href="' + cible + '" style="--c:' + (u ? u.couleur : '#888') + '"><b>' + hh(v.heure) + '</b><span>' + esc(a.residence) + '</span><small>' + esc(a.ville.replace(/^\d+\s/, '')) + ', ' + modele(a).court + '</small>' +
+      return '<a class="bloc-vis s-' + st[1] + '" href="' + esc(cible) + '" style="--c:' + coul(u && u.couleur) + '"><b>' + hh(v.heure) + '</b><span>' + esc(a.residence) + '</span><small>' + esc(a.ville.replace(/^\d+\s/, '')) + ', ' + modele(a).court + '</small>' +
         (st[1] !== 'neutre' ? '<em class="t-' + st[1] + '">' + st[0] + '</em>' : '') + '</a>';
     }
-    return '<a class="creneau s-' + st[1] + '" href="' + cible + '" style="--c:' + (u ? u.couleur : '#888') + '">' +
+    return '<a class="creneau s-' + st[1] + '" href="' + esc(cible) + '" style="--c:' + coul(u && u.couleur) + '">' +
       '<div class="creneau-h"><b>' + hh(v.heure) + '</b><span>' + hh(finHeure(v)) + '</span>' + (avecDate ? '<small>' + U.frDate(v.date, 'court') + '</small>' : '') + '</div>' +
       '<div class="creneau-c"><div class="ligne"><strong>' + esc(a.residence) + '</strong>' + tag(st[0], st[1]) + '</div>' +
       '<p class="small">' + I.lieu + ' ' + esc(a.adresse) + ', ' + esc(a.ville) + '</p>' +
@@ -617,8 +619,8 @@
       '<div class="barre-outils">' +
       '<label class="recherche"><span class="vh">Rechercher une affaire</span><input id="rech-affaires" type="search" placeholder="Rechercher une résidence, une ville, une référence…" value="' + esc(rechAffaires) + '" data-filtre="affaires" autocomplete="off"></label>' +
       '<label><span class="vh">Type d’étude</span><select data-nav="y"><option value="">Tous les types</option><option value="REA"' + (y === 'REA' ? ' selected' : '') + '>Études REA</option><option value="COL"' + (y === 'COL' ? ' selected' : '') + '>Études colonne</option><option value="RAC"' + (y === 'RAC' ? ' selected' : '') + '>Études raccordement</option></select></label>' +
-      '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>' +
-      '<div class="puces defile" role="group" aria-label="Filtrer par étape">' + FILTRES.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + compte(f) + '</span></a>').join('') + '</div>' +
+      '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + esc(u.id) + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>' +
+      '<div class="puces defile" role="group" aria-label="Filtrer par étape">' + FILTRES.map((f) => '<a class="puce" href="' + esc(nav({ s: f[0] })) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + compte(f) + '</span></a>').join('') + '</div>' +
       mob + '<div id="liste-affaires">' + lignesAffaires(list) + '</div></div>';
   }
 
@@ -630,10 +632,10 @@
     const vs = visitesDe(a.id), vers = versionsDe(a.id), last = vers.slice(-1)[0];
     let actions = '';
     if (canSaisir(a) && e !== 'envoyee') actions += btnLien(e === 'aediter' || e === 'areprendre' ? 'Éditer l’étude' : 'Ouvrir la saisie', lien('saisie', [a.id]), 'primaire');
-    if (can('planifier') && ['aplanifier', 'retard', 'areprendre'].indexOf(e) >= 0) actions += btn(e === 'aplanifier' ? 'Planifier une visite' : 'Planifier une nouvelle visite', 'data-act="planifier" data-affaire="' + a.id + '"', e === 'aplanifier' ? 'primaire' : 'secondaire', I.plus);
+    if (can('planifier') && ['aplanifier', 'retard', 'areprendre'].indexOf(e) >= 0) actions += btn(e === 'aplanifier' ? 'Planifier une visite' : 'Planifier une nouvelle visite', 'data-act="planifier" data-affaire="' + esc(a.id) + '"', e === 'aplanifier' ? 'primaire' : 'secondaire', I.plus);
     if (last) actions += btnLien('Voir l’étude ' + ind(last.indice), lien('doc', [last.id]), 'secondaire');
-    actions += '<a class="btn secondaire" href="' + itineraire(a) + '" target="_blank" rel="noopener">' + I.itineraire + '<span>Itinéraire</span></a>';
-    actions += btn('Partager l’étude', 'data-act="partager" data-affaire="' + a.id + '"', 'secondaire', I.televerser);
+    actions += '<a class="btn secondaire" href="' + esc(itineraire(a)) + '" target="_blank" rel="noopener">' + I.itineraire + '<span>Itinéraire</span></a>';
+    actions += btn('Partager l’étude', 'data-act="partager" data-affaire="' + esc(a.id) + '"', 'secondaire', I.televerser);
     const sous = '<span>' + esc(a.ref) + '</span><span>' + esc(a.adresse) + ', ' + esc(a.ville) + '</span>';
 
     const infos = '<section class="panneau"><h2 class="panneau-titre">Informations</h2><dl class="infos">' +
@@ -648,7 +650,7 @@
         const st = visEtat(v);
         let act = '';
         if (v.statut === 'realisee') act = btnLien('Compte rendu', lien('rapport', [v.id]), 'discret petit');
-        else if (can('planifier')) act = btn('Replanifier', 'data-act="planifier" data-visite="' + v.id + '"', 'discret petit') + btn('Annuler', 'data-act="annulerVisite" data-visite="' + v.id + '"', 'discret petit danger');
+        else if (can('planifier')) act = btn('Replanifier', 'data-act="planifier" data-visite="' + esc(v.id) + '"', 'discret petit') + btn('Annuler', 'data-act="annulerVisite" data-visite="' + esc(v.id) + '"', 'discret petit danger');
         return '<li><div class="rang-txt"><b>' + U.frDate(v.date, 'jour') + ' à ' + hh(v.heure) + '</b><small>' +
           (v.statut === 'realisee' ? 'Réalisée par ' + esc(nomU(v.realiseeParId)) + ', de ' + U.hm(v.debut).replace(':', 'h') + ' à ' + U.hm(v.fin).replace(':', 'h')
             : v.statut === 'encours' ? 'Démarrée à ' + U.hm(v.debut).replace(':', 'h') + ' par ' + esc(nomU(v.debutParId))
@@ -689,30 +691,30 @@
     return {
       stepper(path, label) {
         const v = getP(ctx, path);
-        return '<div class="champ-ligne"><span>' + esc(label) + '</span><div class="compteur"><button type="button" aria-label="Retirer un, ' + esc(label) + '" data-act="step" data-path="' + path + '" data-d="-1"' + dis + '>−</button>' +
-          '<input class="saisie num" id="' + fid(path) + '" type="number" inputmode="numeric" min="0" step="1" value="' + v + '" data-bind="' + path + '" data-type="num" aria-label="' + esc(label) + '"' + dis + '>' +
-          '<button type="button" aria-label="Ajouter un, ' + esc(label) + '" data-act="step" data-path="' + path + '" data-d="1"' + dis + '>+</button></div></div>';
+        return '<div class="champ-ligne"><span>' + esc(label) + '</span><div class="compteur"><button type="button" aria-label="Retirer un, ' + esc(label) + '" data-act="step" data-path="' + esc(path) + '" data-d="-1"' + dis + '>−</button>' +
+          '<input class="saisie num" id="' + esc(fid(path)) + '" type="number" inputmode="numeric" min="0" step="1" value="' + esc(v) + '" data-bind="' + esc(path) + '" data-type="num" aria-label="' + esc(label) + '"' + dis + '>' +
+          '<button type="button" aria-label="Ajouter un, ' + esc(label) + '" data-act="step" data-path="' + esc(path) + '" data-d="1"' + dis + '>+</button></div></div>';
       },
       num(path, label, step, unit) {
-        return '<label class="champ-ligne" for="' + fid(path) + '"><span>' + esc(label) + '</span><span class="avec-unite"><input class="saisie num" id="' + fid(path) + '" type="number" inputmode="decimal" min="0" step="' + (step || 1) + '" value="' + getP(ctx, path) + '" data-bind="' + path + '" data-type="num"' + dis + '>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>';
+        return '<label class="champ-ligne" for="' + esc(fid(path)) + '"><span>' + esc(label) + '</span><span class="avec-unite"><input class="saisie num" id="' + esc(fid(path)) + '" type="number" inputmode="decimal" min="0" step="' + esc((step || 1)) + '" value="' + esc(getP(ctx, path)) + '" data-bind="' + esc(path) + '" data-type="num"' + dis + '>' + (unit ? '<span>' + unit + '</span>' : '') + '</span></label>';
       },
       text(path, label, type) {
-        return '<label class="champ" for="' + fid(path) + '"><span>' + esc(label) + '</span><input class="saisie" id="' + fid(path) + '" type="' + (type || 'text') + '" value="' + esc(getP(ctx, path)) + '" data-bind="' + path + '"' + dis + '></label>';
+        return '<label class="champ" for="' + esc(fid(path)) + '"><span>' + esc(label) + '</span><input class="saisie" id="' + esc(fid(path)) + '" type="' + (type || 'text') + '" value="' + esc(getP(ctx, path)) + '" data-bind="' + esc(path) + '"' + dis + '></label>';
       },
       area(path, label, ph) {
-        return '<label class="champ" for="' + fid(path) + '"><span>' + esc(label) + '</span><textarea class="saisie" id="' + fid(path) + '" rows="3" placeholder="' + esc(ph || '') + '" data-bind="' + path + '"' + dis + '>' + esc(getP(ctx, path)) + '</textarea></label>';
+        return '<label class="champ" for="' + esc(fid(path)) + '"><span>' + esc(label) + '</span><textarea class="saisie" id="' + esc(fid(path)) + '" rows="3" placeholder="' + esc(ph || '') + '" data-bind="' + esc(path) + '"' + dis + '>' + esc(getP(ctx, path)) + '</textarea></label>';
       },
       select(path, label, opts, numeric) {
         const v = String(getP(ctx, path));
-        return '<label class="champ-ligne" for="' + fid(path) + '"><span>' + esc(label) + '</span><select class="saisie" id="' + fid(path) + '" data-bind="' + path + '"' + (numeric ? ' data-type="num"' : '') + dis + '>' +
+        return '<label class="champ-ligne" for="' + esc(fid(path)) + '"><span>' + esc(label) + '</span><select class="saisie" id="' + esc(fid(path)) + '" data-bind="' + esc(path) + '"' + (numeric ? ' data-type="num"' : '') + dis + '>' +
           opts.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
       },
       toggle(path, label) {
-        return '<label class="case" for="' + fid(path) + '"><input type="checkbox" id="' + fid(path) + '" data-bind="' + path + '" data-type="bool"' + (getP(ctx, path) ? ' checked' : '') + dis + '><span>' + esc(label) + '</span></label>';
+        return '<label class="case" for="' + esc(fid(path)) + '"><input type="checkbox" id="' + esc(fid(path)) + '" data-bind="' + esc(path) + '" data-type="bool"' + (getP(ctx, path) ? ' checked' : '') + dis + '><span>' + esc(label) + '</span></label>';
       },
       seg(path, opts) {
         const v = getP(ctx, path);
-        return '<div class="seg plein" role="group">' + opts.map((o) => '<button type="button" data-act="set" data-path="' + path + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '"' + dis + '>' + esc(o[1]) + '</button>').join('') + '</div>';
+        return '<div class="seg plein" role="group">' + opts.map((o) => '<button type="button" data-act="set" data-path="' + esc(path) + '" data-v="' + esc(o[0]) + '" aria-pressed="' + esc((v === o[0])) + '"' + dis + '>' + esc(o[1]) + '</button>').join('') + '</div>';
       },
       calc(label, value, err) { return '<div class="calcul' + (err ? ' err' : '') + '"><span>' + label + '</span><strong>' + value + '</strong></div>'; }
     };
@@ -721,7 +723,7 @@
   function photoDoc(d, rep) {
     const n = d.demoPhotos[rep] || 0;
     let h = '';
-    (d.photos[rep] || []).forEach((id) => { if (db.photos[id]) h += '<img src="' + db.photos[id] + '" alt="Photo du repère ' + esc(rep) + '">'; });
+    (d.photos[rep] || []).forEach((id) => { if (db.photos[id]) h += '<img src="' + esc(db.photos[id]) + '" alt="Photo du repère ' + esc(rep) + '">'; });
     for (let i = 0; i < n; i++) h += '<span class="ph-demo" title="Photo de démonstration">Photo ' + (i + 1) + '</span>';
     return h || '<span class="ph-manque">Pas de photo</span>';
   }
@@ -730,11 +732,11 @@
     for (let i = 0; i < (d.demoPhotos[rep] || 0); i++) h += '<div class="ph ph-demo" title="Photo de démonstration">Photo ' + (i + 1) + '</div>';
     (d.photos[rep] || []).forEach((id) => {
       h += '<div class="ph"><img src="' + (db.photos[id] || '') + '" alt="Photo prise sur site, repère ' + esc(rep) + '">' +
-        (ro ? '' : '<button type="button" class="ph-suppr" data-act="delPhoto" data-rep="' + esc(rep) + '" data-id="' + id + '" aria-label="Supprimer cette photo du repère ' + esc(rep) + '">' + I.poubelle + '</button>') + '</div>';
+        (ro ? '' : '<button type="button" class="ph-suppr" data-act="delPhoto" data-rep="' + esc(rep) + '" data-id="' + esc(id) + '" aria-label="Supprimer cette photo du repère ' + esc(rep) + '">' + I.poubelle + '</button>') + '</div>';
     });
     if (!ro) {
       const id = 'p-' + rep.replace(/[^A-Za-z0-9]/g, '');
-      h += '<label class="ph-ajout" for="' + id + '">' + I.photo + '<span>Ajouter</span><input id="' + id + '" type="file" accept="image/*" capture="environment" multiple data-rep="' + esc(rep) + '" aria-label="Ajouter une photo, repère ' + esc(rep) + '"></label>';
+      h += '<label class="ph-ajout" for="' + esc(id) + '">' + I.photo + '<span>Ajouter</span><input id="' + esc(id) + '" type="file" accept="image/*" capture="environment" multiple data-rep="' + esc(rep) + '" aria-label="Ajouter une photo, repère ' + esc(rep) + '"></label>';
     }
     return '<div class="photos">' + h + '</div>';
   }
@@ -786,9 +788,9 @@
 
     /* Bandeau de visite */
     let band = '';
-    if (!v) band = '<div class="bandeau"><p>' + I.horloge + ' Aucune visite planifiée pour cette affaire.</p>' + (can('planifier') ? btn('Planifier une visite', 'data-act="planifier" data-affaire="' + a.id + '"', 'secondaire petit') : '') + '</div>';
-    else if (v.statut === 'planifiee') band = '<div class="bandeau"><p>' + I.horloge + ' Visite prévue le ' + U.frDate(v.date, 'jour') + ' à ' + hh(v.heure) + ' avec ' + esc(nomU(v.techId)) + '.</p>' + (ro ? '' : btn('Démarrer la visite', 'data-act="demarrer" data-visite="' + v.id + '"', 'primaire petit')) + '</div>';
-    else if (v.statut === 'encours') band = '<div class="bandeau actif"><p><span class="pulse" aria-hidden="true"></span> Visite en cours depuis ' + U.hm(v.debut).replace(':', 'h') + (v.date < U.today() ? ' le ' + U.frDate(v.date, 'court') : '') + ', démarrée par ' + esc(nomU(v.debutParId)) + '.</p>' + (ro ? '' : btn('Clôturer la visite', 'data-act="cloturer" data-visite="' + v.id + '"', 'primaire petit')) + '</div>';
+    if (!v) band = '<div class="bandeau"><p>' + I.horloge + ' Aucune visite planifiée pour cette affaire.</p>' + (can('planifier') ? btn('Planifier une visite', 'data-act="planifier" data-affaire="' + esc(a.id) + '"', 'secondaire petit') : '') + '</div>';
+    else if (v.statut === 'planifiee') band = '<div class="bandeau"><p>' + I.horloge + ' Visite prévue le ' + U.frDate(v.date, 'jour') + ' à ' + hh(v.heure) + ' avec ' + esc(nomU(v.techId)) + '.</p>' + (ro ? '' : btn('Démarrer la visite', 'data-act="demarrer" data-visite="' + esc(v.id) + '"', 'primaire petit')) + '</div>';
+    else if (v.statut === 'encours') band = '<div class="bandeau actif"><p><span class="pulse" aria-hidden="true"></span> Visite en cours depuis ' + U.hm(v.debut).replace(':', 'h') + (v.date < U.today() ? ' le ' + U.frDate(v.date, 'court') : '') + ', démarrée par ' + esc(nomU(v.debutParId)) + '.</p>' + (ro ? '' : btn('Clôturer la visite', 'data-act="cloturer" data-visite="' + esc(v.id) + '"', 'primaire petit')) + '</div>';
     else band = '<div class="bandeau fait"><p>' + I.check + ' Visite réalisée le ' + U.frDate(v.date, 'court') + ' par ' + esc(nomU(v.realiseeParId)) + '.</p>' + btnLien('Compte rendu', lien('rapport', [v.id]), 'discret petit') + '</div>';
     if (ro) band = '<div class="bandeau"><p>' + I.alerte + ' Lecture seule : cette affaire est confiée à ' + esc(nomU(a.techId)) + '.</p></div>' + band;
     if (last && last.statut === 'a_reprendre') {
@@ -800,7 +802,7 @@
 
     const navSec = '<nav class="sec-nav" aria-label="Sections de l’étude">' +
       '<a class="sec-lien' + (!sec ? ' on' : '') + '" href="' + lien('saisie', [a.id]) + '"' + (!sec ? ' aria-current="page"' : '') + '><span class="n">' + I.check.replace('16', '14').replace('16', '14') + '</span><span class="sec-t">Vue d’ensemble</span></a>' +
-      secs.map((s, i) => { const st = secStatut(K, s.id); return '<a class="sec-lien' + (sec === s.id ? ' on' : '') + '" href="' + lien('saisie', [a.id, s.id]) + '"' + (sec === s.id ? ' aria-current="page"' : '') + '><span class="n">' + (i + 1) + '</span><span class="sec-t">' + esc(s.titre) + '</span><i class="led l-' + st.lvl + '" title="' + st.txt + '"></i></a>'; }).join('') + '</nav>';
+      secs.map((s, i) => { const st = secStatut(K, s.id); return '<a class="sec-lien' + (sec === s.id ? ' on' : '') + '" href="' + lien('saisie', [a.id, s.id]) + '"' + (sec === s.id ? ' aria-current="page"' : '') + '><span class="n">' + (i + 1) + '</span><span class="sec-t">' + esc(s.titre) + '</span><i class="led l-' + st.lvl + '" title="' + esc(st.txt) + '"></i></a>'; }).join('') + '</nav>';
 
     let centre;
     if (!sec) {
@@ -901,8 +903,8 @@
     const SF = [['', 'Toutes'], ['editee', 'À valider'], ['a_reprendre', 'À reprendre'], ['validee', 'Validées'], ['envoyee', 'Envoyées']];
     const outils = '<div class="onglets-page" role="tablist"><a role="tab" href="' + nav({ o: 'etudes' }) + '" aria-selected="' + (o === 'etudes') + '">Études éditées <span>' + vers.length + '</span></a>' +
       '<a role="tab" href="' + nav({ o: 'rapports', s: '' }) + '" aria-selected="' + (o === 'rapports') + '">Rapports de visite <span>' + rapports.length + '</span></a></div>' +
-      '<div class="barre-outils">' + (o === 'etudes' ? '<div class="puces defile" role="group" aria-label="Filtrer par statut">' + SF.map((f) => '<a class="puce" href="' + nav({ s: f[0] }) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + (f[0] ? vers.filter((v) => v.statut === f[0]).length : vers.length) + '</span></a>').join('') + '</div>' : '') +
-      '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>';
+      '<div class="barre-outils">' + (o === 'etudes' ? '<div class="puces defile" role="group" aria-label="Filtrer par statut">' + SF.map((f) => '<a class="puce" href="' + esc(nav({ s: f[0] })) + '"' + (s === f[0] ? ' aria-current="true"' : '') + '>' + f[1] + ' <span>' + (f[0] ? vers.filter((v) => v.statut === f[0]).length : vers.length) + '</span></a>').join('') + '</div>' : '') +
+      '<label><span class="vh">Technicien</span><select data-nav="t"><option value="tous">Tous les techniciens</option>' + techs().map((u) => '<option value="' + esc(u.id) + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + (u.id === me.id ? ' (moi)' : '') + '</option>').join('') + '</select></label></div>';
     let corps;
     if (o === 'etudes') {
       const l = vers.filter((v) => !s || v.statut === s).sort((x, y) => (x.editeeLe < y.editeeLe ? 1 : -1));
@@ -942,10 +944,10 @@
     const meta = { indice: ind(ver.indice), etat: st[0], redacteur: nomU(ver.editeeParId), date: U.frStamp(ver.editeeLe), visite: vr ? U.frDate(vr.date) + ', ' + nomU(vr.realiseeParId) : '' };
     const estDerniere = derniere(a.id).id === ver.id;
     let actions = btn('Imprimer ou PDF', 'data-act="imprimer" data-titre="Etude ' + esc(a.ref) + ' ' + ind(ver.indice) + '"', 'secondaire', I.imprimer);
-    if (estDerniere && can('valider') && ver.statut === 'editee') actions += btn('Demander une reprise', 'data-act="reprise" data-version="' + ver.id + '"', 'secondaire') + btn('Valider l’étude', 'data-act="valider" data-version="' + ver.id + '"', 'primaire', I.check);
-    if (estDerniere && can('envoyer') && ver.statut === 'validee') actions += btn('Demander une reprise', 'data-act="reprise" data-version="' + ver.id + '"', 'secondaire') + btn('Envoyer à Enedis', 'data-act="envoyer" data-version="' + ver.id + '"', 'primaire', I.courriel);
+    if (estDerniere && can('valider') && ver.statut === 'editee') actions += btn('Demander une reprise', 'data-act="reprise" data-version="' + esc(ver.id) + '"', 'secondaire') + btn('Valider l’étude', 'data-act="valider" data-version="' + esc(ver.id) + '"', 'primaire', I.check);
+    if (estDerniere && can('envoyer') && ver.statut === 'validee') actions += btn('Demander une reprise', 'data-act="reprise" data-version="' + esc(ver.id) + '"', 'secondaire') + btn('Envoyer à Enedis', 'data-act="envoyer" data-version="' + esc(ver.id) + '"', 'primaire', I.courriel);
     if (estDerniere && canSaisir(a) && (ver.statut === 'a_reprendre' || ver.statut === 'envoyee')) actions += btnLien('Préparer l’indice ' + ind(ver.indice + 1), lien('saisie', [a.id]), ver.statut === 'a_reprendre' ? 'primaire' : 'secondaire');
-    if (ver.statut === 'envoyee') actions += btn('Préparer le courriel', 'data-act="courriel" data-version="' + ver.id + '"', 'discret', I.courriel);
+    if (ver.statut === 'envoyee') actions += btn('Préparer le courriel', 'data-act="courriel" data-version="' + esc(ver.id) + '"', 'discret', I.courriel);
 
     const trace = '<section class="panneau"><h2 class="panneau-titre">Traçabilité</h2><ol class="historique">' + ver.histo.slice().reverse().map((h) =>
       '<li>' + avatar(user(h.userId), 'mini') + '<div><b>' + esc(h.action) + '</b><small>' + esc(nomU(h.userId)) + ', ' + U.frStamp(h.at) + '</small>' + (h.commentaire ? '<p class="citation">« ' + esc(h.commentaire) + ' »</p>' : '') + '</div></li>').join('') + '</ol>' +
@@ -1008,7 +1010,7 @@
     const aEditer = affs.filter((a) => ['aediter', 'areprendre'].indexOf(etat(a)) >= 0).length;
     const enCours = affs.filter((a) => etat(a) !== 'envoyee').length;
 
-    const kpi = (val, lib, href, ton) => '<a class="kpi' + (ton ? ' ' + ton : '') + '" href="' + href + '"><b>' + val + '</b><span>' + lib + '</span></a>';
+    const kpi = (val, lib, href, ton) => '<a class="kpi' + (ton ? ' ' + ton : '') + '" href="' + esc(href) + '"><b>' + val + '</b><span>' + lib + '</span></a>';
     const kpis = '<div class="kpis">' +
       kpi(enCours, 'affaires en cours', lien('affaires', [], { t: t === 'tous' ? '' : t })) +
       kpi(semVis.filter((v) => v.statut === 'realisee').length + ' / ' + semVis.length, 'visites réalisées cette semaine', lien('agenda', [], { m: 'semaine', t: t })) +
@@ -1023,11 +1025,11 @@
     const max = Math.max(4, ...sems.map((s) => s.n));
     const W = 560, Hh = 200, g = 26, base = Hh - 26, pas = (W - g) / sems.length, bw = Math.min(38, pas * 0.6);
     let svgC = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Études envoyées par semaine sur les 8 dernières semaines : ' + sems.map((s) => s.n).join(', ') + '">';
-    for (let k = 0; k <= max; k += Math.ceil(max / 4)) { const y = base - k / max * (base - 14); svgC += '<line x1="' + g + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" class="grille-l"/><text x="' + (g - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + k + '</text>'; }
+    for (let k = 0; k <= max; k += Math.ceil(max / 4)) { const y = base - k / max * (base - 14); svgC += '<line x1="' + esc(g) + '" x2="' + esc(W) + '" y1="' + esc(y) + '" y2="' + esc(y) + '" class="grille-l"/><text x="' + esc((g - 8)) + '" y="' + esc((y + 4)) + '" text-anchor="end">' + k + '</text>'; }
     sems.forEach((s, i) => {
       const h = s.n / max * (base - 14), cx = g + pas * i + pas / 2, y = base - h, cur = i === sems.length - 1;
-      if (s.n) svgC += '<rect x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="3" class="' + (cur ? 'g-cur' : 'g-barre') + '"><title>Semaine du ' + U.frDate(s.d, 'court') + ' : ' + s.n + '</title></rect><text x="' + cx + '" y="' + (y - 6) + '" text-anchor="middle" class="val">' + s.n + '</text>';
-      svgC += '<text x="' + cx + '" y="' + (Hh - 8) + '" text-anchor="middle">' + U.frDate(s.d, 'court') + '</text>';
+      if (s.n) svgC += '<rect x="' + esc((cx - bw / 2)) + '" y="' + esc(y) + '" width="' + esc(bw) + '" height="' + esc(h) + '" rx="3" class="' + (cur ? 'g-cur' : 'g-barre') + '"><title>Semaine du ' + U.frDate(s.d, 'court') + ' : ' + s.n + '</title></rect><text x="' + esc(cx) + '" y="' + esc((y - 6)) + '" text-anchor="middle" class="val">' + s.n + '</text>';
+      svgC += '<text x="' + esc(cx) + '" y="' + esc((Hh - 8)) + '" text-anchor="middle">' + U.frDate(s.d, 'court') + '</text>';
     });
     svgC += '</svg>';
 
@@ -1054,7 +1056,7 @@
     const pts = pointsAttention(affs, global);
     const attention = '<section class="panneau"><h2 class="panneau-titre">Points d’attention <span class="compte">' + pts.length + '</span></h2>' + listeAlertes(pts) + '</section>';
 
-    const outils = global ? '<div class="barre-outils"><label><span class="vh">Périmètre</span><select data-nav="t"><option value="tous">Toute l’agence</option>' + techs().map((u) => '<option value="' + u.id + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + '</option>').join('') + '</select></label></div>' : '';
+    const outils = global ? '<div class="barre-outils"><label><span class="vh">Périmètre</span><select data-nav="t"><option value="tous">Toute l’agence</option>' + techs().map((u) => '<option value="' + esc(u.id) + '"' + (t === u.id ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + '</option>').join('') + '</select></label></div>' : '';
     return '<div class="page">' + tete(global ? 'Pilotage' : 'Mon activité', global ? (t === 'tous' ? 'Activité de l’agence, mise à jour en temps réel' : 'Activité de ' + esc(nomU(t))) : 'Vos visites et vos études, mises à jour en temps réel') + outils + kpis +
       '<div class="grille-2"><section class="panneau"><h2 class="panneau-titre">Études envoyées par semaine</h2><div class="graphe">' + svgC + '</div></section>' +
       '<div class="pile"><section class="panneau"><h2 class="panneau-titre">Où en sont les affaires</h2>' + repart + '</section>' + attention + '</div></div>' + parTech + '</div>';
@@ -1095,12 +1097,12 @@
     const choix = db.affaires.filter((a) => ['aplanifier', 'retard', 'areprendre', 'planifiee'].indexOf(etat(a)) >= 0);
     const date = v ? v.date : (o.date || prochainOuvre());
     const tech = v ? v.techId : (o.tech || (aFixe && aFixe.techId) || techs()[0].id);
-    const corps = (aFixe ? '<div class="champ"><span>Affaire</span><div class="saisie fige"><b>' + esc(aFixe.residence) + '</b>, ' + esc(aFixe.ref) + '</div><input type="hidden" name="affaire" value="' + aFixe.id + '"></div>'
-      : '<label class="champ"><span>Affaire</span><select class="saisie" name="affaire" required><option value="">Choisir une affaire…</option>' + choix.map((a) => '<option value="' + a.id + '">' + esc(a.residence) + ' (' + esc(a.ref) + ', ' + ETATS[etat(a)].lib.toLowerCase() + ')</option>').join('') + '</select></label>') +
-      '<div class="cols-form"><label class="champ"><span>Date de visite</span><input class="saisie" type="date" name="date" value="' + date + '" required></label>' +
-      '<label class="champ"><span>Heure</span><input class="saisie" type="time" name="heure" value="' + (v ? v.heure : '09:00') + '" step="900" required></label></div>' +
-      '<div class="cols-form"><label class="champ"><span>Technicien</span><select class="saisie" name="tech">' + techs().map((u) => '<option value="' + u.id + '"' + (u.id === tech ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + ', ' + esc(u.secteur) + '</option>').join('') + '</select></label>' +
-      '<label class="champ"><span>Durée prévue</span><select class="saisie" name="duree">' + [[60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h']].map((d) => '<option value="' + d[0] + '"' + ((v ? v.duree : 90) === d[0] ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></label></div>' +
+    const corps = (aFixe ? '<div class="champ"><span>Affaire</span><div class="saisie fige"><b>' + esc(aFixe.residence) + '</b>, ' + esc(aFixe.ref) + '</div><input type="hidden" name="affaire" value="' + esc(aFixe.id) + '"></div>'
+      : '<label class="champ"><span>Affaire</span><select class="saisie" name="affaire" required><option value="">Choisir une affaire…</option>' + choix.map((a) => '<option value="' + esc(a.id) + '">' + esc(a.residence) + ' (' + esc(a.ref) + ', ' + ETATS[etat(a)].lib.toLowerCase() + ')</option>').join('') + '</select></label>') +
+      '<div class="cols-form"><label class="champ"><span>Date de visite</span><input class="saisie" type="date" name="date" value="' + esc(date) + '" required></label>' +
+      '<label class="champ"><span>Heure</span><input class="saisie" type="time" name="heure" value="' + esc(v ? v.heure : '09:00') + '" step="900" required></label></div>' +
+      '<div class="cols-form"><label class="champ"><span>Technicien</span><select class="saisie" name="tech">' + techs().map((u) => '<option value="' + esc(u.id) + '"' + (u.id === tech ? ' selected' : '') + '>' + esc(u.prenom + ' ' + u.nom) + ', ' + esc(u.secteur) + '</option>').join('') + '</select></label>' +
+      '<label class="champ"><span>Durée prévue</span><select class="saisie" name="duree">' + [[60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h']].map((d) => '<option value="' + esc(d[0]) + '"' + ((v ? v.duree : 90) === d[0] ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></label></div>' +
       '<div class="conflit" aria-live="polite"></div>';
     ouvrirDlg(v ? 'Replanifier la visite' : 'Planifier une visite', corps, v ? 'Replanifier' : 'Planifier la visite', (fd) => {
       const aId = fd.get('affaire'), d = fd.get('date'), h = fd.get('heure'), t = fd.get('tech'), du = Number(fd.get('duree'));
@@ -1183,8 +1185,8 @@
     const deb = v.debut ? U.hm(v.debut) : v.heure;
     const now = new Date(); const fin = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const corps = '<p class="small">Le compte rendu est horodaté et signé à votre nom (' + esc(me.prenom + ' ' + me.nom) + ').</p>' +
-      '<div class="cols-form"><label class="champ"><span>Arrivée sur site</span><input class="saisie" type="time" name="debut" value="' + deb + '" required></label>' +
-      '<label class="champ"><span>Départ</span><input class="saisie" type="time" name="fin" value="' + (v.date === U.today() ? fin : finHeure(v)) + '" required></label></div>' +
+      '<div class="cols-form"><label class="champ"><span>Arrivée sur site</span><input class="saisie" type="time" name="debut" value="' + esc(deb) + '" required></label>' +
+      '<label class="champ"><span>Départ</span><input class="saisie" type="time" name="fin" value="' + esc((v.date === U.today() ? fin : finHeure(v))) + '" required></label></div>' +
       '<label class="champ"><span>Personnes présentes</span><input class="saisie" name="presents" placeholder="Gardien, membre du conseil syndical…"></label>' +
       '<label class="champ"><span>Observations</span><textarea class="saisie" name="observations" rows="3" required placeholder="Ce qui a été relevé, cheminements validés…"></textarea></label>' +
       '<label class="champ"><span>Réserves ou points bloquants</span><textarea class="saisie" name="reserves" rows="2" placeholder="Laisser vide s’il n’y en a pas"></textarea></label>' +
@@ -1292,9 +1294,14 @@
     telecharger(nom, json, 'application/json');
     toast('Fichier de l’étude téléchargé : envoyez-le sur l’autre appareil puis importez-le dans Affaires.');
   }
-  function importerAffaire(obj) {
+  function importerAffaire(obj, taille) {
+    try { S.store.controler(obj, 'etude', taille); } catch (err) { toast(err.message, 'ko'); return; }
     const a = obj.affaire;
     if (!a || !a.id || !a.data || !M[a.type]) { toast('Ce fichier d’étude est incomplet.', 'ko'); return; }
+    /* Seules les photos utilisées par cette étude sont reprises, sans remplacer celles déjà présentes */
+    const utiles = new Set(JSON.stringify([a.data, (obj.versions || []).map((v) => v.snap)]).match(/ph-[A-Za-z0-9_-]+/g) || []);
+    const photos = {}; Object.keys(obj.photos || {}).forEach((k) => { if (utiles.has(k) && !db.photos[k]) photos[k] = obj.photos[k]; });
+    obj.photos = photos;
     if (a.type === 'RAC') { S.store.normRac(a.data); (obj.versions || []).forEach((v) => { if (v.snap) S.store.normRac(v.snap.d); }); }
     const ex = db.affaires.find((x) => x.id === a.id || x.ref === a.ref);
     const fusion = () => {
@@ -1472,12 +1479,14 @@
       go(lien(r.name, r.args, q)); return;
     }
     if (t.dataset && t.dataset.act === 'importer' && t.files && t.files[0]) {
+      const taille = t.files[0].size;
+      if (taille > 300 * 1024 * 1024) { toast('Fichier refusé : trop volumineux.', 'ko'); t.value = ''; return; }
       const rd = new FileReader();
       rd.onload = () => {
         try {
           const obj = JSON.parse(rd.result);
-          if (obj && obj.type === 'sonde-affaire') { importerAffaire(obj); return; }
-          db = S.store.importer(obj); S.store.save(db); me = user(me.id) || db.users[0]; S.store.setUser(me.id); render(); toast('Sauvegarde importée.');
+          if (obj && obj.type === 'sonde-affaire') { importerAffaire(obj, taille); return; }
+          db = S.store.importer(obj, taille); S.store.save(db); me = user(me.id) || db.users[0]; S.store.setUser(me.id); render(); toast('Sauvegarde importée.');
         } catch (err) { toast(err.message && err.message.indexOf('JSON') < 0 ? err.message : 'Ce fichier n’est pas une étude ou une sauvegarde JALON.', 'ko'); }
         t.value = '';
       };

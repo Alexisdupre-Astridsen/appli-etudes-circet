@@ -584,8 +584,116 @@
       ? reaData({ client: o.client || '', int: [o.int || 0, o.int || 0, 0], ext: [o.ext || 0, o.ext || 0], complet: false })
       : colData({ client: o.client || '', niveaux: o.niveaux || 0, logements: o.logements || 0, complet: false });
   }
-  function importer(obj) {
-    if (!obj || (obj.version !== 2 && obj.version !== 3) || !Array.isArray(obj.affaires) || !Array.isArray(obj.users)) throw new Error('Fichier non reconnu : ce n’est pas une sauvegarde JALON.');
+  /* ---------- Contrôle des fichiers reçus (sauvegarde ou étude partagée) ----------
+     Un fichier trafiqué ne doit jamais pouvoir glisser du code dans l'application :
+     identifiants, couleurs, types, statuts, dates, nombres et images sont vérifiés ici,
+     et tout le texte libre est échappé à l'affichage. */
+  const RE_ID = /^[A-Za-z0-9_-]{1,64}$/, RE_COUL = /^#[0-9A-Fa-f]{6}$/;
+  const RE_IMG = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+  const RE_JOUR = /^\d{4}-\d{2}-\d{2}$/, RE_HEURE = /^\d{2}:\d{2}$/, RE_HORO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z?$/;
+  const TYPES = ['REA', 'COL', 'RAC'];
+  const ST_VISITE = ['planifiee', 'encours', 'realisee', 'annulee'], ST_VERSION = ['editee', 'validee', 'envoyee', 'a_reprendre'];
+  const ANNOT_T = ['trait', 'ligne', 'fleche', 'croix', 'cadre', 'rond', 'texte', 'legende', 'repere', 'equip', 'cable', 'boite', 'cap'];
+  const CLES_JOUR = ['date', 'ag', 'dateEdition', 'dateTravaux'];
+  const CLES_HORO = ['at', 'debut', 'fin'];
+  const CLES_NUM = ['ratio', 'indice', 'places', 'total', 'box', 'desservir', 'hMin', 'hMax', 'enrobe', 'gazon', 'percements', 'sous2m', 'calibre', 'hauteurNiveau', 'logements', 'niveaux', 'puissance', 'sg', 'v', 'w', 'fs', 'lw', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'ax', 'ay'];
+  const CLES_BOOL = ['badge', 'boite', 'cle', 'digicode', 'telecommande', 'deplacement', 'gaineClient', 'marquage', 'protections', 'stoproues', 'trappes', 'vegetation', 'coffretPied', 'tout', 'nouvellePage', 'pleine', 'prefi', 'accesOk', 'imgIdb', 'racV2', 'racVierge'];
+  /* Listes de choix : une valeur inconnue est refusée (elle ferait échouer les calculs) */
+  const CHOIX = [
+    [/\.c\.dta$/, ['dispo', 'confirmer', 'non']],
+    [/\.(tcs|travees)\[\d+\]\.pose$/, ['colliers', 'chemin', 'tranchee']],
+    [/\.col\.etat$/, ['bon', 'vetuste', 'danger']],
+    [/\.imm\.comptage$/, ['palier', 'logement', 'rdc']],
+    [/\.schemas\[\d+\]\.etat$/, ['existant', 'projete']]
+  ];
+  const TAILLE_MAX = { sauvegarde: 300 * 1024 * 1024, etude: 150 * 1024 * 1024 };
+  function refus(chemin, quoi) { throw new Error('Fichier refusé : ' + quoi + (chemin ? ' (' + chemin + ')' : '') + '.'); }
+  const vide = (v) => v === null || v === undefined || v === '';
+  const nombres = (v, chemin) => { if (Array.isArray(v)) v.forEach((x, i) => nombres(x, chemin + '[' + i + ']')); else if (typeof v !== 'number' || !isFinite(v)) refus(chemin, 'coordonnée invalide'); };
+  function controlerAnnot(o, chemin) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) refus(chemin, 'annotation invalide');
+    if (ANNOT_T.indexOf(o.t) < 0) refus(chemin, 'type d’annotation inconnu');
+    Object.keys(o).forEach((k) => {
+      const v = o[k], c = chemin + '.' + k;
+      if (k === 't' || k === 'txt' || k === 'lib' || k === 'type') { if (!vide(v) && typeof v !== 'string') refus(c, 'texte invalide'); }
+      else if (k === 'n') { if (typeof v !== 'string' && typeof v !== 'number') refus(c, 'repère invalide'); }
+      else if (k === 'k') { if (!RE_ID.test(String(v))) refus(c, 'symbole invalide'); }
+      else if (k === 'c') { if (!RE_COUL.test(String(v))) refus(c, 'couleur invalide'); }
+      else if (k === 'f') { if (!/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(String(v))) refus(c, 'couleur invalide'); }
+      else if (k === 'pose') { if (typeof v !== 'boolean') refus(c, 'valeur invalide'); }
+      else if (k === 'long') { if (!vide(v) && !/^\d+([.,]\d+)?$/.test(String(v))) refus(c, 'longueur invalide'); }
+      else if (k === 'pts' || k === 'p0') nombres(v, c);
+      else if (typeof v !== 'number' && typeof v !== 'boolean') refus(c, 'valeur invalide');
+      else if (typeof v === 'number' && !isFinite(v)) refus(c, 'nombre invalide');
+    });
+  }
+  /* Parcourt tout le fichier : chaque clé connue doit avoir une valeur du bon format */
+  function controlerArbre(v, cle, chemin, prof, parent) {
+    if (prof > 40) refus(chemin, 'structure trop profonde');
+    for (const [re, liste] of CHOIX) if (re.test(chemin)) { if (liste.indexOf(v) < 0) refus(chemin, 'choix inconnu'); return; }
+    if (CLES_BOOL.indexOf(cle) >= 0) { if (v != null && typeof v !== 'boolean') refus(chemin, 'case à cocher invalide'); return; }
+    if (cle === 'long' || cle === 'duree' || parent === 'demoPhotos' || parent === 'q') { if (!vide(v) && !(typeof v === 'number' && isFinite(v))) refus(chemin, 'nombre invalide'); return; }
+    if (typeof cle === 'string' && !/^[\p{L}\p{N} _.()'’\-]{1,80}$/u.test(cle)) refus(chemin, 'nom de champ invalide');
+    if (cle === 'annots') { if (!Array.isArray(v)) refus(chemin, 'annotations invalides'); v.forEach((o, i) => controlerAnnot(o, chemin + '[' + i + ']')); return; }
+    if (cle === 'id' || cle === 'photo' || (typeof cle === 'string' && /Id$/.test(cle))) { if (!vide(v) && !(typeof v === 'string' && RE_ID.test(v))) refus(chemin, 'identifiant invalide'); return; }
+    if (cle === 'couleur' || (cle === 'c' && typeof v === 'string')) { if (!RE_COUL.test(String(v))) refus(chemin, 'couleur invalide'); return; }
+    if (cle === 'img' || (typeof cle === 'string' && /^logo/.test(cle))) { if (!vide(v) && !(typeof v === 'string' && (RE_ID.test(v) || RE_IMG.test(v)))) refus(chemin, 'image invalide'); return; }
+    if (CLES_JOUR.indexOf(cle) >= 0) { if (!vide(v) && !(typeof v === 'string' && RE_JOUR.test(v))) refus(chemin, 'date invalide'); return; }
+    if (cle === 'heure') { if (!vide(v) && !(typeof v === 'string' && RE_HEURE.test(v))) refus(chemin, 'heure invalide'); return; }
+    if (CLES_HORO.indexOf(cle) >= 0 || (typeof cle === 'string' && /Le$/.test(cle))) { if (!vide(v) && !(typeof v === 'string' && RE_HORO.test(v))) refus(chemin, 'horodatage invalide'); return; }
+    if (CLES_NUM.indexOf(cle) >= 0) { if (!vide(v) && !(typeof v === 'number' && isFinite(v))) refus(chemin, 'nombre invalide'); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => controlerArbre(x, null, chemin + '[' + i + ']', prof + 1, cle)); return; }
+    if (v && typeof v === 'object') { Object.keys(v).forEach((k) => controlerArbre(v[k], k, chemin + '.' + k, prof + 1, cle)); return; }
+    if (typeof v === 'number' && !isFinite(v)) refus(chemin, 'nombre invalide');
+    if (typeof v === 'string' && v.length > 20000) refus(chemin, 'texte trop long');
+  }
+  function controlerPhotos(ph, chemin) {
+    if (ph == null) return;
+    if (typeof ph !== 'object' || Array.isArray(ph)) refus(chemin, 'photos invalides');
+    Object.keys(ph).forEach((k) => { if (!RE_ID.test(k)) refus(chemin + '.' + k, 'identifiant de photo invalide'); if (typeof ph[k] !== 'string' || !RE_IMG.test(ph[k])) refus(chemin + '.' + k, 'photo invalide'); });
+  }
+  function controlerAffaire(a, chemin) {
+    if (!a || typeof a !== 'object' || !RE_ID.test(String(a.id))) refus(chemin + '.id', 'identifiant invalide');
+    if (TYPES.indexOf(a.type) < 0) refus(chemin + '.type', 'type d’étude inconnu');
+    if (!a.data || typeof a.data !== 'object') refus(chemin + '.data', 'données d’étude absentes');
+  }
+  function controlerListes(obj) {
+    ['visites', 'versions', 'journal'].forEach((k) => { if (obj[k] != null && !Array.isArray(obj[k])) refus(k, 'liste invalide'); });
+    (obj.visites || []).forEach((v, i) => { if (!v || ST_VISITE.indexOf(v.statut) < 0) refus('visites[' + i + '].statut', 'statut de visite inconnu'); if (!RE_ID.test(String(v.id)) || !RE_ID.test(String(v.affaireId))) refus('visites[' + i + ']', 'identifiant invalide'); });
+    (obj.versions || []).forEach((v, i) => {
+      if (!v || ST_VERSION.indexOf(v.statut) < 0) refus('versions[' + i + '].statut', 'statut d’étude inconnu');
+      if (!RE_ID.test(String(v.id)) || !RE_ID.test(String(v.affaireId))) refus('versions[' + i + ']', 'identifiant invalide');
+      if (v.type != null && TYPES.indexOf(v.type) < 0) refus('versions[' + i + '].type', 'type d’étude inconnu');
+      if (v.snap && v.snap.a && v.snap.a.type != null && TYPES.indexOf(v.snap.a.type) < 0) refus('versions[' + i + '].snap.a.type', 'type d’étude inconnu');
+    });
+  }
+  /* sorte : « sauvegarde » (Profil > Importer une sauvegarde) ou « etude » (Partager l'étude) */
+  function controler(obj, sorte, taille) {
+    if (taille != null && taille > TAILLE_MAX[sorte]) refus('', 'fichier trop volumineux (' + Math.round(taille / 1048576) + ' Mo, maximum ' + Math.round(TAILLE_MAX[sorte] / 1048576) + ' Mo)');
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) refus('', 'ce n’est pas un fichier JALON');
+    if (sorte === 'etude') {
+      if (obj.type !== 'sonde-affaire') refus('type', 'ce n’est pas une étude JALON');
+      controlerAffaire(obj.affaire, 'affaire');
+    } else {
+      if (obj.version !== 2 && obj.version !== 3) refus('version', 'ce n’est pas une sauvegarde JALON');
+      if (!Array.isArray(obj.affaires) || !Array.isArray(obj.users) || !obj.users.length) refus('', 'sauvegarde incomplète');
+      obj.users.forEach((u, i) => {
+        if (!u || !RE_ID.test(String(u.id))) refus('users[' + i + '].id', 'identifiant invalide');
+        if (!RE_COUL.test(String(u.couleur))) refus('users[' + i + '].couleur', 'couleur invalide');
+        if (!ROLES[u.role]) refus('users[' + i + '].role', 'profil inconnu');
+        if (typeof u.prenom !== 'string' || typeof u.nom !== 'string' || !u.prenom || !u.nom) refus('users[' + i + ']', 'nom manquant');
+      });
+      obj.affaires.forEach((a, i) => controlerAffaire(a, 'affaires[' + i + ']'));
+    }
+    controlerListes(obj);
+    controlerPhotos(obj.photos, 'photos');
+    const sansPhotos = Object.assign({}, obj, { photos: undefined });
+    controlerArbre(sansPhotos, null, '', 0);
+    return obj;
+  }
+
+  function importer(obj, taille) {
+    controler(obj, 'sauvegarde', taille);
     ['visites', 'versions', 'journal'].forEach((k) => { if (!Array.isArray(obj[k])) obj[k] = []; });
     obj.photos = obj.photos || {};
     protege = false;
@@ -593,5 +701,5 @@
     return migrer(obj);
   }
 
-  SONDE.store = { normRac, load, recharger, alerte: () => alerte, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
+  SONDE.store = { normRac, load, recharger, controler, alerte: () => alerte, pret, save, flush, reset, getUser, setUser, usage, identite, snapData, nouvelleEtude, importer, onError: (f) => { onError = f; }, KEY };
 })();
